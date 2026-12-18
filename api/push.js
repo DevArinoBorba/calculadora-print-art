@@ -1,7 +1,6 @@
 // Função serverless da Vercel: disparo das notificações push do aplicativo.
 //
 // Ações (POST, sempre com o JWT do Supabase do aplicativo):
-// - { acao: "teste" }  -> notificação de teste para todos os aparelhos
 // - { acao: "enviar", titulo, corpo, aba, tag, evento } -> aviso do app
 //   (pedido novo, filamento acabando); "evento" evita notificar 2x.
 //
@@ -28,15 +27,6 @@ export default async function handler(req, res) {
   corpo = corpo || {};
 
   try {
-    if (corpo.acao === "teste") {
-      const r = await enviarPush(sessao.jwt, {
-        titulo: "Print Art",
-        corpo: "Notificação de teste funcionando neste aparelho. 🎉",
-        aba: "inicio",
-        tag: "teste",
-      });
-      return json(res, 200, { ok: true, ...r });
-    }
     if (corpo.acao === "enviar") {
       const r = await enviarPush(sessao.jwt, {
         titulo: corpo.titulo,

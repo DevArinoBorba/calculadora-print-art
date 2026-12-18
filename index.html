@@ -1250,7 +1250,6 @@
         <h3>Notificações neste aparelho</h3>
         <p class="dica" id="pushStatus">Pedido novo, impressão concluída e filamento acabando, mesmo com o aplicativo fechado.</p>
         <button class="btn btn-preto" id="ativarPush" type="button">Ativar notificações</button>
-        <button class="btn" id="testarPush" type="button" style="display:none;margin-top:8px">Testar notificação</button>
         <button class="link-btn" id="desativarPush" type="button" style="display:none;margin-top:10px">Desativar neste aparelho</button>
         <p class="aviso" id="pushAviso"></p>
       </div>
@@ -2529,10 +2528,9 @@
   }
   function atualizarStatusPush(){
     var status = $("pushStatus"), btnAtivar = $("ativarPush"),
-        btnTestar = $("testarPush"), btnDesativar = $("desativarPush");
+        btnDesativar = $("desativarPush");
     if (!status) return;
     btnAtivar.style.display = "none";
-    btnTestar.style.display = "none";
     btnDesativar.style.display = "none";
     if (!pushSuportado()) {
       status.textContent = ehIOS() && !appInstalado()
@@ -2546,7 +2544,6 @@
     }
     if (pushAtivoNesteAparelho && Notification.permission === "granted") {
       status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão concluída e filamento acabando.";
-      btnTestar.style.display = "";
       btnDesativar.style.display = "block";
       return;
     }
@@ -2631,17 +2628,6 @@
     }).catch(function(){});
   }
   $("ativarPush").addEventListener("click", ativarNotificacoes);
-  $("testarPush").addEventListener("click", function(){
-    var btn = this;
-    btn.disabled = true; btn.textContent = "Enviando...";
-    chamarApiPush({ acao: "teste" }).then(function(r){
-      avisoConta("pushAviso", r.enviadas
-        ? "Teste enviado para " + r.enviadas + (r.enviadas === 1 ? " aparelho." : " aparelhos.")
-        : "Nenhum aparelho recebeu. Ative as notificações e tente de novo.", !!r.enviadas);
-    }).catch(function(){
-      avisoConta("pushAviso", "Não consegui enviar o teste agora.");
-    }).finally(function(){ btn.disabled = false; btn.textContent = "Testar notificação"; });
-  });
   $("desativarPush").addEventListener("click", function(){
     navigator.serviceWorker.ready.then(function(reg){
       return reg.pushManager.getSubscription();

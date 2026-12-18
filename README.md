@@ -238,8 +238,7 @@ falhou** (detectado na leitura da Bambu Cloud, ao gravar no histórico) e
 evento nunca notifica duas vezes (tabela `push_eventos`).
 
 Como ativar: em **Minha conta → Notificações neste aparelho**, tocar em
-**Ativar notificações** e aceitar a permissão; depois **Testar
-notificação** confirma no aparelho. No iPhone precisa abrir pelo ícone
+**Ativar notificações** e aceitar a permissão. No iPhone precisa abrir pelo ícone
 instalado na Tela de Início (iOS 16.4 ou mais novo) — pelo Safari aberto
 não funciona. No Android funciona pelo aplicativo instalado ou pelo
 Chrome. Tocar na notificação abre o aplicativo já na aba do aviso.
