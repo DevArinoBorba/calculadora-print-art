@@ -40,17 +40,45 @@ Não precisa instalar nada nem rodar comandos. O projeto é só uma página
    usa o da A1). Se o link tiver um perfil específico
    (`#profileId-...`), ela usa aquele perfil.
 2. Confira o tempo e as gramas — dá para editar os campos se quiser.
-3. Veja o custo detalhado e os dois preços:
+3. Veja o custo detalhado e os dois preços de referência:
    - **Padrão** — markup de 100% (custo × 2)
    - **Personalizado** — markup de 150% (custo × 2,5)
 
    Os preços já vêm arredondados terminando em **,99**.
-4. Use **Copiar resumo** para colar o cálculo onde quiser.
+4. Escolha a **margem de lucro** do preço de venda: **100%**, **150%**,
+   **200%** ou uma margem personalizada. É esse preço que vale para o kit,
+   os canais, o histórico e o orçamento.
+5. Use **Copiar resumo** para colar o cálculo onde quiser, ou
+   **Salvar no histórico** para guardar o produto (com foto, preço e data)
+   no aparelho. No card **Histórico**, tocar num item recarrega os valores
+   na calculadora; o **×** exclui um item e **Limpar tudo** apaga todos.
+
+## Quantidade, kit e canais
+
+No card **Quantidade, kit e canais**:
+
+- **Quantidade de peças** com desconto progressivo editável
+  (padrão: 5% a partir de 5 peças, 10% a partir de 10). A embalagem
+  continua sendo cobrada por peça. A calculadora mostra o total do kit
+  e o preço por peça.
+- **À vista** — o total do kit no Pix ou dinheiro.
+- **No cartão** — com a taxa da maquininha (editável, padrão 5%) já
+  incluída no preço, para não perder margem: preço ÷ (1 − taxa).
+- **Com entrega** — à vista mais o valor da entrega que você informar
+  (padrão R$ 0).
+- **Orçamento no WhatsApp** abre o WhatsApp com a mensagem pronta
+  (produto, quantidade, preços à vista e no cartão, entrega e prazo
+  estimado de produção pelo tempo de impressão × quantidade).
+  **Copiar orçamento** copia a mesma mensagem para colar onde quiser.
 
 Os parâmetros de custo (preço do rolo, energia, potência, valor e vida útil
 da impressora, taxa de falha e embalagem) ficam em **Parâmetros de custo**
 e podem ser ajustados a qualquer momento; o botão **Restaurar padrões**
 volta aos valores da Print Art.
+
+Parâmetros, margem escolhida, taxa do cartão, entrega, descontos e o
+histórico ficam salvos no navegador do aparelho (localStorage), então não
+precisa redigitar a cada uso. Cada aparelho tem o seu próprio histórico.
 
 ## Estrutura
 

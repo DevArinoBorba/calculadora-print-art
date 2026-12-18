@@ -84,6 +84,61 @@
   .preco .valor{font-size:1.55rem; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
   .preco.personalizado .valor{color:#ff4d6d;}
   .preco .exato{font-size:.78rem; opacity:.7; margin-top:2px;}
+
+  .margens{display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap;}
+  .margens button{
+    flex:1; min-width:70px; border:1.5px solid var(--borda); background:var(--cinza);
+    padding:11px 6px; border-radius:12px; font-weight:800; font-size:.95rem;
+    color:var(--muted); cursor:pointer;
+  }
+  .margens button.ativo{background:var(--vermelho); border-color:var(--vermelho); color:#fff;}
+  .margem-custom{display:flex; align-items:center; gap:8px; margin-top:10px;}
+  .margem-custom label{margin:0; white-space:nowrap;}
+  .margem-custom input{max-width:110px;}
+  .preco-principal{
+    background:var(--preto); color:#fff; border-radius:14px; padding:18px 14px;
+    text-align:center; margin-top:14px;
+  }
+  .preco-principal .rotulo{font-size:.74rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; opacity:.75;}
+  .preco-principal .valor{font-size:2.1rem; font-weight:800; color:#ff4d6d; margin-top:2px; font-variant-numeric:tabular-nums;}
+  .preco-principal .exato{font-size:.8rem; opacity:.7;}
+  .canais{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px;}
+  .canal{border:1.5px solid var(--borda); background:var(--cinza); border-radius:14px; padding:14px 8px; text-align:center;}
+  .canal .rotulo{font-size:.7rem; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .canal .valor{font-size:1.12rem; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
+  .canal .detalhe{font-size:.72rem; color:var(--muted); margin-top:2px;}
+  .kit-resumo{font-size:.92rem; line-height:1.6; margin-top:12px;}
+  .kit-resumo b{font-variant-numeric:tabular-nums;}
+  .botoes{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .btn-verde{background:#1faa55; color:#fff; width:100%;}
+  .btn-verde:hover{filter:brightness(1.07);}
+  .btn-claro{background:var(--cinza); border:1.5px solid var(--borda); color:var(--texto); width:100%;}
+  .hist-item{
+    display:flex; gap:12px; align-items:center; width:100%; text-align:left;
+    background:var(--cinza); border:1.5px solid var(--borda); border-radius:14px;
+    padding:10px 12px; margin-bottom:10px; cursor:pointer; font:inherit; color:inherit;
+  }
+  .hist-item img{width:52px; height:52px; object-fit:cover; border-radius:10px; flex:none; background:#fff;}
+  .hist-item .sem-foto{
+    width:52px; height:52px; border-radius:10px; flex:none; background:var(--preto);
+    color:#ff4d6d; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:.8rem;
+  }
+  .hist-item .info{flex:1; min-width:0;}
+  .hist-item .nome{font-weight:700; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .hist-item .detalhe{font-size:.8rem; color:var(--muted); margin-top:2px; line-height:1.45;}
+  .hist-item .preco-hist{font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .hist-excluir{
+    flex:none; border:none; background:#fdeef1; color:var(--vermelho-escuro);
+    width:34px; height:34px; border-radius:10px; font-size:1rem; font-weight:800; cursor:pointer;
+  }
+  .hist-vazio{color:var(--muted); font-size:.9rem; line-height:1.5;}
+  .hist-topo{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .hist-topo h2{margin-bottom:0;}
+  @media (max-width:420px){
+    .canais{grid-template-columns:1fr;}
+    .botoes{grid-template-columns:1fr;}
+  }
   footer{text-align:center; color:#9a9aa2; font-size:.82rem; padding:8px 0 4px;}
   footer b{color:#e8e8ec;}
   @media (max-width:420px){
@@ -120,6 +175,10 @@
 
   <section class="card">
     <h2>Tempo e filamento</h2>
+    <div style="margin-bottom:14px">
+      <label for="nomeProduto">Nome do produto (opcional)</label>
+      <input type="text" id="nomeProduto" placeholder="Ex.: Decoração Feliz Natal" autocomplete="off">
+    </div>
     <div class="toggle" role="tablist">
       <button type="button" id="modoHM" class="ativo">Horas e minutos</button>
       <button type="button" id="modoDec">Horas decimais</button>
@@ -215,7 +274,83 @@
         <div class="exato" id="precoPersonalizadoExato"></div>
       </div>
     </div>
-    <button class="btn btn-preto" id="copiar" type="button" style="margin-top:16px">Copiar resumo</button>
+    <label style="margin-top:18px">Margem de lucro do preço de venda</label>
+    <div class="margens" id="margens">
+      <button type="button" data-margem="100" class="ativo">100%</button>
+      <button type="button" data-margem="150">150%</button>
+      <button type="button" data-margem="200">200%</button>
+    </div>
+    <div class="margem-custom">
+      <label for="margemCustom">Ou margem personalizada (%)</label>
+      <input type="number" id="margemCustom" min="0" step="5" placeholder="Ex.: 120">
+    </div>
+    <div class="preco-principal">
+      <div class="rotulo" id="precoPrincipalRotulo">Preço de venda · margem de 100%</div>
+      <div class="valor" id="precoPrincipal">—</div>
+      <div class="exato" id="precoPrincipalExato"></div>
+    </div>
+    <div class="botoes">
+      <button class="btn btn-preto" id="copiar" type="button">Copiar resumo</button>
+      <button class="btn btn-claro" id="salvarHistorico" type="button">Salvar no histórico</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Quantidade, kit e canais</h2>
+    <div class="row">
+      <div>
+        <label for="quantidade">Quantidade de peças</label>
+        <input type="number" id="quantidade" min="1" step="1" value="1">
+      </div>
+      <div>
+        <label for="taxaCartao">Taxa do cartão (%)</label>
+        <input type="number" id="taxaCartao" min="0" max="90" step="0.5" value="5">
+      </div>
+      <div>
+        <label for="entrega">Entrega (R$)</label>
+        <input type="number" id="entrega" min="0" step="1" value="0">
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div>
+        <label for="desc5">Desconto a partir de 5 peças (%)</label>
+        <input type="number" id="desc5" min="0" max="90" step="1" value="5">
+      </div>
+      <div>
+        <label for="desc10">Desconto a partir de 10 peças (%)</label>
+        <input type="number" id="desc10" min="0" max="90" step="1" value="10">
+      </div>
+    </div>
+    <p class="kit-resumo" id="kitResumo"></p>
+    <div class="canais">
+      <div class="canal">
+        <div class="rotulo">À vista</div>
+        <div class="valor" id="canalAvista">—</div>
+        <div class="detalhe">Pix ou dinheiro</div>
+      </div>
+      <div class="canal">
+        <div class="rotulo">No cartão</div>
+        <div class="valor" id="canalCartao">—</div>
+        <div class="detalhe" id="canalCartaoDetalhe"></div>
+      </div>
+      <div class="canal">
+        <div class="rotulo">Com entrega</div>
+        <div class="valor" id="canalEntrega">—</div>
+        <div class="detalhe" id="canalEntregaDetalhe"></div>
+      </div>
+    </div>
+    <div class="botoes">
+      <button class="btn btn-verde" id="orcamentoWhats" type="button">Orçamento no WhatsApp</button>
+      <button class="btn btn-claro" id="copiarOrcamento" type="button">Copiar orçamento</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hist-topo">
+      <h2>Histórico</h2>
+      <button class="link-btn" type="button" id="limparHistorico">Limpar tudo</button>
+    </div>
+    <div id="historicoLista"></div>
   </section>
 
   <footer><b>Print Art</b> · Impressão 3D · Campo Grande/MS</footer>
@@ -227,6 +362,24 @@
   var $ = function(id){ return document.getElementById(id); };
   var modo = "hm"; // "hm" ou "dec"
   var modeloAtual = null;
+  var margem = 100; // margem de lucro selecionada (%)
+  var CHAVE_PREFS = "printart-calc-prefs";
+  var CHAVE_HIST = "printart-calc-historico";
+
+  function lerJSON(chave, padrao){
+    try {
+      var v = localStorage.getItem(chave);
+      return v ? JSON.parse(v) : padrao;
+    } catch(e){ return padrao; }
+  }
+  function gravarJSON(chave, valor){
+    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch(e){}
+  }
+  function esc(t){
+    return String(t == null ? "" : t)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  }
 
   var PADROES = {
     precoRolo:100, pesoRolo:1000, tarifa:1, potencia:120,
@@ -274,9 +427,43 @@
     $("precoPersonalizado").textContent = brl(arredonda99(personalizado));
     $("precoPersonalizadoExato").textContent = "exato: " + brl(personalizado);
 
+    // preço de venda com a margem selecionada
+    var vendaExato = custo * (1 + margem/100);
+    var venda = arredonda99(vendaExato);
+    $("precoPrincipalRotulo").textContent = "Preço de venda · margem de " + margem + "%";
+    $("precoPrincipal").textContent = brl(venda);
+    $("precoPrincipalExato").textContent = "exato: " + brl(vendaExato) + " por peça";
+
+    // quantidade, kit e desconto progressivo
+    var qtd = Math.max(1, Math.round(num("quantidade")) || 1);
+    var desconto = qtd >= 10 ? num("desc10") : (qtd >= 5 ? num("desc5") : 0);
+    var kitSemDesconto = venda * qtd;
+    var kit = Math.round(kitSemDesconto * (1 - desconto/100) * 100) / 100;
+    var porPeca = kit / qtd;
+    $("kitResumo").innerHTML =
+      qtd + (qtd > 1 ? " peças" : " peça") + " × " + brl(venda) +
+      (desconto > 0
+        ? " com <b>" + desconto + "% de desconto</b> = <b>" + brl(kit) + "</b> (" + brl(porPeca) + " por peça)"
+        : " = <b>" + brl(kit) + "</b>");
+
+    // canais de preço
+    var taxa = Math.min(num("taxaCartao"), 90);
+    var cartao = taxa > 0 ? kit / (1 - taxa/100) : kit;
+    var entrega = num("entrega");
+    $("canalAvista").textContent = brl(kit);
+    $("canalCartao").textContent = brl(cartao);
+    $("canalCartaoDetalhe").textContent = "taxa de " + taxa + "% já incluída";
+    $("canalEntrega").textContent = brl(kit + entrega);
+    $("canalEntregaDetalhe").textContent = entrega > 0
+      ? "à vista + " + brl(entrega) + " de entrega"
+      : "sem taxa de entrega";
+
     return { tg:tg, filamento:filamento, energia:energia, depreciacao:depreciacao,
              falha:falha, embalagem:embalagem, custo:custo,
-             padrao:padrao, personalizado:personalizado };
+             padrao:padrao, personalizado:personalizado,
+             margem:margem, vendaExato:vendaExato, venda:venda,
+             qtd:qtd, desconto:desconto, kit:kit, porPeca:porPeca,
+             taxa:taxa, cartao:cartao, entrega:entrega };
   }
 
   function preencherTempo(seconds, grams){
@@ -341,6 +528,7 @@
 
         var horasTxt = (d.seconds/3600).toLocaleString("pt-BR",{maximumFractionDigits:2});
         $("modeloNome").textContent = d.title || "Modelo do MakerWorld";
+        if (d.title && !$("nomeProduto").value.trim()) $("nomeProduto").value = d.title;
         $("modeloDetalhe").textContent =
           "Perfil: " + (d.profileTitle || "—") +
           " · Impressora: " + d.printerUsed +
@@ -394,6 +582,7 @@
 
   $("restaurar").addEventListener("click", function(){
     Object.keys(PADROES).forEach(function(k){ $(k).value = PADROES[k]; });
+    salvarPrefs();
     calcular();
   });
 
@@ -411,6 +600,8 @@
                 ", embalagem " + brl(r.embalagem) + ")");
     linhas.push("Preço padrão: " + brl(arredonda99(r.padrao)));
     linhas.push("Preço personalizado: " + brl(arredonda99(r.personalizado)));
+    linhas.push("Preço de venda (margem de " + r.margem + "%): " + brl(r.venda) +
+      (r.qtd > 1 ? " · kit com " + r.qtd + " peças: " + brl(r.kit) : ""));
     var texto = linhas.join("\n");
     var btn = $("copiar");
     function feito(){
@@ -426,11 +617,221 @@
     }
   });
 
-  ["horas","minutos","gramas","horasDec","gramasDec","precoRolo","pesoRolo","tarifa",
-   "potencia","valorImpressora","vidaUtil","falha","embalagem"].forEach(function(id){
-    $(id).addEventListener("input", calcular);
+
+  // ---------- preferências ----------
+  var CAMPOS_PREFS = ["precoRolo","pesoRolo","tarifa","potencia","valorImpressora",
+    "vidaUtil","falha","embalagem","taxaCartao","entrega","desc5","desc10"];
+  function salvarPrefs(){
+    var prefs = { margem: margem };
+    CAMPOS_PREFS.forEach(function(id){ prefs[id] = $(id).value; });
+    gravarJSON(CHAVE_PREFS, prefs);
+  }
+  function carregarPrefs(){
+    var prefs = lerJSON(CHAVE_PREFS, null);
+    if (!prefs) return;
+    CAMPOS_PREFS.forEach(function(id){
+      if (prefs[id] != null && prefs[id] !== "") $(id).value = prefs[id];
+    });
+    if (prefs.margem != null && !isNaN(parseFloat(prefs.margem))) {
+      selecionarMargem(parseFloat(prefs.margem), false);
+    }
+  }
+
+  // ---------- margem ----------
+  function selecionarMargem(valor, salvar){
+    margem = valor;
+    var botoes = $("margens").querySelectorAll("button");
+    var achou = false;
+    botoes.forEach(function(b){
+      var ativo = parseFloat(b.getAttribute("data-margem")) === valor;
+      b.classList.toggle("ativo", ativo);
+      if (ativo) achou = true;
+    });
+    $("margemCustom").value = achou ? "" : valor;
+    if (salvar !== false) salvarPrefs();
+    calcular();
+  }
+  $("margens").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-margem]");
+    if (b) selecionarMargem(parseFloat(b.getAttribute("data-margem")));
+  });
+  $("margemCustom").addEventListener("input", function(){
+    var v = parseFloat(String($("margemCustom").value).replace(",", "."));
+    if (isNaN(v) || v < 0) return;
+    margem = v;
+    $("margens").querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("ativo", parseFloat(b.getAttribute("data-margem")) === v);
+    });
+    salvarPrefs();
+    calcular();
   });
 
+  // ---------- histórico ----------
+  function nomeAtual(){
+    var nome = $("nomeProduto").value.trim();
+    if (nome) return nome;
+    if (modeloAtual && modeloAtual.title) return modeloAtual.title;
+    return "Produto sem nome";
+  }
+  function lerHistorico(){
+    var h = lerJSON(CHAVE_HIST, []);
+    return Array.isArray(h) ? h : [];
+  }
+  function renderHistorico(){
+    var lista = $("historicoLista");
+    var hist = lerHistorico();
+    if (!hist.length) {
+      lista.innerHTML = '<p class="hist-vazio">Nenhum cálculo salvo ainda. ' +
+        'Calcule um preço e toque em "Salvar no histórico" para guardar aqui, ' +
+        'com foto e preço, e não precisar recalcular depois.</p>';
+      return;
+    }
+    lista.innerHTML = hist.map(function(item, i){
+      var data = new Date(item.data);
+      var dataTxt = isNaN(data) ? "" :
+        data.toLocaleDateString("pt-BR") + " " +
+        data.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+      var foto = item.foto
+        ? '<img src="' + esc(item.foto) + '" alt="">'
+        : '<div class="sem-foto">PA</div>';
+      return '<div class="hist-item" data-i="' + i + '" role="button" tabindex="0">' + foto +
+        '<div class="info"><div class="nome">' + esc(item.nome) + '</div>' +
+        '<div class="detalhe">' + esc(item.tempoTxt || "") + " · " + item.gramas + " g" +
+        (item.qtd > 1 ? " · " + item.qtd + " peças" : "") +
+        "<br>" + dataTxt + '</div></div>' +
+        '<div class="preco-hist">' + brl(item.precoVenda || 0) + '</div>' +
+        '<button type="button" class="hist-excluir" data-excluir="' + i +
+        '" aria-label="Excluir do histórico">×</button></div>';
+    }).join("");
+  }
+  function salvarNoHistorico(){
+    var r = calcular();
+    var hist = lerHistorico();
+    var totalMin = Math.round(r.tg.horas * 60);
+    hist.unshift({
+      nome: nomeAtual(),
+      foto: modeloAtual && modeloAtual.coverUrl ? modeloAtual.coverUrl : "",
+      link: $("link").value.trim(),
+      horas: r.tg.horas,
+      tempoTxt: Math.floor(totalMin/60) + "h" +
+        String(totalMin % 60).padStart(2, "0"),
+      gramas: r.tg.gramas,
+      custo: r.custo,
+      precoPadrao: arredonda99(r.padrao),
+      precoPersonalizado: arredonda99(r.personalizado),
+      margem: r.margem,
+      precoVenda: r.venda,
+      qtd: r.qtd,
+      data: new Date().toISOString()
+    });
+    gravarJSON(CHAVE_HIST, hist.slice(0, 100));
+    renderHistorico();
+    var btn = $("salvarHistorico");
+    btn.textContent = "Salvo no histórico!";
+    setTimeout(function(){ btn.textContent = "Salvar no histórico"; }, 2000);
+  }
+  function carregarDoHistorico(item){
+    $("nomeProduto").value = item.nome || "";
+    $("link").value = item.link || "";
+    $("quantidade").value = item.qtd || 1;
+    modeloAtual = item.foto || item.nome
+      ? { title: item.nome, coverUrl: item.foto || "" } : null;
+    if (item.foto) {
+      $("modeloFoto").src = item.foto;
+      $("modeloFoto").style.display = "";
+      $("modeloNome").textContent = item.nome || "";
+      $("modeloDetalhe").textContent = "Carregado do histórico";
+      $("modelo").style.display = "flex";
+    } else {
+      $("modelo").style.display = "none";
+    }
+    preencherTempo((item.horas || 0) * 3600, item.gramas || 0);
+    if (item.margem != null) selecionarMargem(item.margem);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("salvarHistorico").addEventListener("click", salvarNoHistorico);
+  $("historicoLista").addEventListener("click", function(e){
+    var excluir = e.target.closest("[data-excluir]");
+    var hist = lerHistorico();
+    if (excluir) {
+      hist.splice(parseInt(excluir.getAttribute("data-excluir"), 10), 1);
+      gravarJSON(CHAVE_HIST, hist);
+      renderHistorico();
+      return;
+    }
+    var item = e.target.closest(".hist-item");
+    if (item && hist[parseInt(item.getAttribute("data-i"), 10)]) {
+      carregarDoHistorico(hist[parseInt(item.getAttribute("data-i"), 10)]);
+    }
+  });
+  $("limparHistorico").addEventListener("click", function(){
+    if (!lerHistorico().length) return;
+    if (window.confirm("Apagar todo o histórico de cálculos deste aparelho?")) {
+      gravarJSON(CHAVE_HIST, []);
+      renderHistorico();
+    }
+  });
+
+  // ---------- orçamento WhatsApp ----------
+  function prazoTxt(horasTotais){
+    if (horasTotais <= 0) return "";
+    var totalMin = Math.round(horasTotais * 60);
+    var h = Math.floor(totalMin / 60), m = totalMin % 60;
+    var tempo = h > 0 ? h + "h" + (m ? String(m).padStart(2, "0") : "") : m + " min";
+    var dias = Math.ceil(horasTotais / 12);
+    return tempo + " de impressão" +
+      (dias > 1 ? " (prazo estimado de " + dias + " dias úteis)" : " (prazo estimado de 1 dia útil)");
+  }
+  function mensagemOrcamento(){
+    var r = calcular();
+    var linhas = [];
+    linhas.push("Olá! Segue o orçamento da *Print Art*:");
+    linhas.push("");
+    linhas.push("*" + nomeAtual() + "*" +
+      (r.qtd > 1 ? " — " + r.qtd + " peças" : ""));
+    if (r.qtd > 1) {
+      linhas.push("Valor por peça: " + brl(r.porPeca) +
+        (r.desconto > 0 ? " (já com " + r.desconto + "% de desconto do kit)" : ""));
+    }
+    linhas.push("À vista (Pix ou dinheiro): *" + brl(r.kit) + "*");
+    linhas.push("No cartão de crédito: *" + brl(r.cartao) + "*");
+    if (r.entrega > 0) {
+      linhas.push("Entrega em Campo Grande/MS: " + brl(r.entrega));
+      linhas.push("Total com entrega à vista: *" + brl(r.kit + r.entrega) + "*");
+    }
+    var prazo = prazoTxt(r.tg.horas * r.qtd);
+    if (prazo) linhas.push("Produção: " + prazo + ".");
+    linhas.push("");
+    linhas.push("Qualquer dúvida, é só chamar. Obrigado!");
+    return linhas.join("\n");
+  }
+  $("orcamentoWhats").addEventListener("click", function(){
+    window.open("https://wa.me/?text=" + encodeURIComponent(mensagemOrcamento()), "_blank");
+  });
+  $("copiarOrcamento").addEventListener("click", function(){
+    var texto = mensagemOrcamento();
+    var btn = $("copiarOrcamento");
+    function feito(){
+      btn.textContent = "Orçamento copiado!";
+      setTimeout(function(){ btn.textContent = "Copiar orçamento"; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(feito).catch(function(){
+        window.prompt("Copie o orçamento:", texto);
+      });
+    } else {
+      window.prompt("Copie o orçamento:", texto);
+    }
+  });
+
+  ["horas","minutos","gramas","horasDec","gramasDec","precoRolo","pesoRolo","tarifa",
+   "potencia","valorImpressora","vidaUtil","falha","embalagem","quantidade",
+   "taxaCartao","entrega","desc5","desc10"].forEach(function(id){
+    $(id).addEventListener("input", function(){ salvarPrefs(); calcular(); });
+  });
+
+  carregarPrefs();
+  renderHistorico();
   calcular();
 })();
 </script>
