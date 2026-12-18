@@ -266,9 +266,9 @@
   .painel.ativo{display:block;}
   .tabbar{position:fixed; left:0; right:0; bottom:0; z-index:40; background:#fff;
     border-top:1px solid var(--borda); display:flex; padding:6px 2px calc(6px + env(safe-area-inset-bottom));}
-  .tabbar button{flex:1; background:none; border:none; cursor:pointer; color:var(--muted);
-    font-size:.66rem; font-weight:700; display:flex; flex-direction:column; align-items:center;
-    gap:2px; padding:6px 0; position:relative; font-family:inherit;}
+  .tabbar button{flex:1; min-width:0; background:none; border:none; cursor:pointer; color:var(--muted);
+    font-size:.56rem; font-weight:700; display:flex; flex-direction:column; align-items:center;
+    gap:2px; padding:6px 0; position:relative; font-family:inherit; white-space:nowrap;}
   .tabbar button .ico{font-size:1.25rem; line-height:1;}
   .tabbar button .ico,.sidebar nav button .ico{display:inline-flex; align-items:center; justify-content:center;}
   .ico svg{width:1.35em; height:1.35em; display:block;}
@@ -394,7 +394,6 @@
       <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
       <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesSide" style="display:none"></span></button>
       <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosSide" style="display:none"></span></button>
-      <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosTab" style="display:none"></span></button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
     </nav>
@@ -864,6 +863,7 @@
   <button type="button" data-aba="inicio" class="ativo"><span class="ico">⌂</span>Início</button>
   <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
   <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesTab" style="display:none"></span></button>
+  <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosTab" style="display:none"></span></button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
   <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
 </nav>
