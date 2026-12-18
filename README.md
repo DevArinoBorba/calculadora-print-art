@@ -89,3 +89,13 @@ calculadora-vercel/
 │   └── makerworld.js   ← função que busca tempo/gramas no MakerWorld
 └── README.md
 ```
+
+## Banco de dados (Supabase)
+
+O histórico é salvo no Supabase (projeto `calculadoraprintart`), compartilhado
+entre os aparelhos com o mesmo login único da empresa. Sem login, a calculadora
+funciona com o histórico local do aparelho (localStorage) como reserva.
+
+Tabelas: `orcamentos` (histórico), `lancamentos_caixa` (entradas/saídas, para o
+futuro controle de caixa), `configuracoes` e `profiles`. Todas com RLS: só
+usuário autenticado lê e escreve; acesso anônimo é negado.

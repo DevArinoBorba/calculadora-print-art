@@ -36,7 +36,7 @@
   .card h2{font-size:1rem; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
   .card h2::before{content:""; width:10px; height:10px; border-radius:3px; background:var(--vermelho); flex:none;}
   label{display:block; font-size:.82rem; font-weight:600; color:var(--muted); margin-bottom:6px;}
-  input[type="text"],input[type="url"],input[type="number"]{
+  input[type="text"],input[type="url"],input[type="number"],input[type="email"],input[type="password"]{
     width:100%; padding:12px 14px; border:1.5px solid var(--borda); border-radius:12px;
     font-size:1rem; background:var(--cinza); color:var(--texto); outline:none;
   }
@@ -133,6 +133,20 @@
     .canais{grid-template-columns:1fr;}
     .botoes{grid-template-columns:1fr;}
   }
+  .login-overlay{position:fixed; inset:0; background:rgba(10,10,12,.92); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:20px;}
+  .login-overlay.aberto{display:flex;}
+  .login-caixa{background:#fff; border-radius:18px; padding:26px 22px; width:100%; max-width:380px;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);}
+  .login-caixa h2{font-size:1.25rem; margin-bottom:4px;}
+  .login-caixa h2 .art{color:var(--vermelho);}
+  .login-caixa p{color:var(--muted); font-size:.9rem; line-height:1.5; margin-bottom:16px;}
+  .login-caixa .campo{margin-bottom:12px;}
+  .barra-usuario{display:none; justify-content:space-between; align-items:center; gap:10px;
+    color:#e8e8ec; font-size:.86rem; margin-bottom:14px; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:10px 14px;}
+  .barra-usuario button{background:var(--vermelho); color:#fff; border:none; font-weight:700;
+    border-radius:9px; padding:7px 14px; cursor:pointer; flex:none;}
   footer{text-align:center; color:#9a9aa2; font-size:.82rem; padding:8px 0 4px;}
   footer b{color:#e8e8ec;}
   @media (max-width:420px){
@@ -151,6 +165,11 @@
     <div class="sub">IMPRESSÃO 3D</div>
     <p class="slogan">Criando ideias, imprimindo soluções.</p>
   </header>
+
+  <div class="barra-usuario" id="barraUsuario">
+    <span id="usuarioEmail"></span>
+    <button type="button" id="sair">Sair</button>
+  </div>
 
   <section class="card">
     <h2>Link do MakerWorld</h2>
@@ -333,9 +352,30 @@
     <div id="historicoLista"></div>
   </section>
 
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-caixa">
+      <h2>Print <span class="art">Art</span></h2>
+      <p>Entre com seu e-mail e senha para ver o histórico compartilhado da calculadora.</p>
+      <div class="campo">
+        <label for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" autocomplete="email" placeholder="voce@email.com">
+      </div>
+      <div class="campo">
+        <label for="loginSenha">Senha</label>
+        <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha">
+      </div>
+      <button class="btn btn-vermelho" id="entrar" type="button" style="margin-top:4px">Entrar</button>
+      <p class="aviso" id="loginAviso"></p>
+      <button class="link-btn" type="button" id="usarSemLogin" style="display:block;margin:12px auto 0">
+        Usar sem login (histórico só neste aparelho)
+      </button>
+    </div>
+  </div>
+
   <footer><b>Print Art</b> · Impressão 3D · Campo Grande/MS</footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   "use strict";
@@ -344,6 +384,14 @@
   var margem = 100; // margem de lucro selecionada (%)
   var CHAVE_PREFS = "printart-calc-prefs";
   var CHAVE_HIST = "printart-calc-historico";
+
+  // ---------- Supabase (banco compartilhado) ----------
+  var SUPABASE_URL = "https://dtbtsdssczowcofylfnf.supabase.co";
+  var SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR0YnRzZHNzY3pvd2NvZnlsZm5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDU3MjAsImV4cCI6MjExMzE4MTcyMH0.o4K3wdeFEt5G-ocTv1hXlokVHYksVDNyloIiAQoTenw";
+  var sb = (window.supabase && window.supabase.createClient)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON) : null;
+  var usuarioAtual = null;
+  var histCache = null; // null = ainda nao carregou do banco; usa localStorage
 
   function lerJSON(chave, padrao){
     try {
@@ -626,8 +674,36 @@
     return "Produto sem nome";
   }
   function lerHistorico(){
+    if (histCache) return histCache;
     var h = lerJSON(CHAVE_HIST, []);
     return Array.isArray(h) ? h : [];
+  }
+  function itemDoBanco(row){
+    var d = row.dados || {};
+    var totalMin = Math.round(row.tempo_min || 0);
+    return {
+      id: row.id,
+      nome: row.nome_produto || "Produto sem nome",
+      foto: row.foto_url || "",
+      link: row.link_makerworld || "",
+      horas: (row.tempo_min || 0) / 60,
+      tempoTxt: Math.floor(totalMin/60) + "h" + String(totalMin % 60).padStart(2, "0"),
+      gramas: row.gramas, custo: row.custo,
+      precoPadrao: d.precoPadrao, precoPersonalizado: d.precoPersonalizado,
+      margem: row.margem, precoVenda: row.preco_venda,
+      qtd: row.quantidade || 1, data: row.criado_em
+    };
+  }
+  function carregarHistoricoBanco(){
+    if (!sb || !usuarioAtual) return;
+    sb.from("orcamentos").select("*").order("criado_em", { ascending: false }).limit(100)
+      .then(function(res){
+        if (res.error) return; // mantem o local como reserva
+        histCache = (res.data || []).map(itemDoBanco);
+        gravarJSON(CHAVE_HIST, histCache);
+        renderHistorico();
+      })
+      .catch(function(){});
   }
   function renderHistorico(){
     var lista = $("historicoLista");
@@ -677,7 +753,26 @@
       data: new Date().toISOString()
     });
     gravarJSON(CHAVE_HIST, hist.slice(0, 100));
+    if (histCache) histCache = hist.slice(0, 100);
     renderHistorico();
+    if (sb && usuarioAtual) {
+      var item = hist[0];
+      sb.from("orcamentos").insert({
+        nome_produto: item.nome,
+        link_makerworld: item.link || null,
+        foto_url: item.foto || null,
+        tempo_min: Math.round(item.horas * 60),
+        gramas: item.gramas,
+        custo: item.custo,
+        preco_venda: item.precoVenda,
+        margem: item.margem,
+        quantidade: item.qtd,
+        canal: "calculadora",
+        dados: { precoPadrao: item.precoPadrao,
+                 precoPersonalizado: item.precoPersonalizado }
+      }).then(function(res){ if (!res.error) carregarHistoricoBanco(); })
+        .catch(function(){});
+    }
     var btn = $("salvarHistorico");
     btn.textContent = "Salvo no histórico!";
     setTimeout(function(){ btn.textContent = "Salvar no histórico"; }, 2000);
@@ -706,9 +801,14 @@
     var excluir = e.target.closest("[data-excluir]");
     var hist = lerHistorico();
     if (excluir) {
-      hist.splice(parseInt(excluir.getAttribute("data-excluir"), 10), 1);
+      var removido = hist.splice(parseInt(excluir.getAttribute("data-excluir"), 10), 1)[0];
       gravarJSON(CHAVE_HIST, hist);
+      if (histCache) histCache = hist;
       renderHistorico();
+      if (sb && usuarioAtual && removido && removido.id) {
+        sb.from("orcamentos").delete().eq("id", removido.id)
+          .then(function(){ carregarHistoricoBanco(); }).catch(function(){});
+      }
       return;
     }
     var item = e.target.closest(".hist-item");
@@ -718,9 +818,17 @@
   });
   $("limparHistorico").addEventListener("click", function(){
     if (!lerHistorico().length) return;
-    if (window.confirm("Apagar todo o histórico de cálculos deste aparelho?")) {
+    var msg = usuarioAtual
+      ? "Apagar todo o histórico compartilhado? Isso apaga para os dois usuários."
+      : "Apagar todo o histórico de cálculos deste aparelho?";
+    if (window.confirm(msg)) {
       gravarJSON(CHAVE_HIST, []);
+      if (histCache) histCache = [];
       renderHistorico();
+      if (sb && usuarioAtual) {
+        sb.from("orcamentos").delete().neq("id", "00000000-0000-0000-0000-000000000000")
+          .then(function(){ carregarHistoricoBanco(); }).catch(function(){});
+      }
     }
   });
 
@@ -781,6 +889,55 @@
    "taxaCartao","entrega","desc5","desc10"].forEach(function(id){
     $(id).addEventListener("input", function(){ salvarPrefs(); calcular(); });
   });
+
+  // ---------- login ----------
+  function mostrarLogin(mostrar){
+    $("loginOverlay").classList.toggle("aberto", !!mostrar);
+  }
+  function atualizarUsuario(user){
+    usuarioAtual = user || null;
+    $("barraUsuario").style.display = usuarioAtual ? "flex" : "none";
+    if (usuarioAtual) $("usuarioEmail").textContent = usuarioAtual.email || "";
+    mostrarLogin(!usuarioAtual && !!sb);
+    if (usuarioAtual) carregarHistoricoBanco();
+  }
+  function erroLogin(msg){
+    var a = $("loginAviso");
+    a.textContent = msg;
+    a.className = "aviso erro";
+  }
+  $("entrar").addEventListener("click", function(){
+    if (!sb) { erroLogin("Sem conexão com o banco agora. Use o modo sem login."); return; }
+    var email = $("loginEmail").value.trim();
+    var senha = $("loginSenha").value;
+    if (!email || !senha) { erroLogin("Preencha e-mail e senha."); return; }
+    var btn = $("entrar");
+    btn.disabled = true; btn.textContent = "Entrando...";
+    sb.auth.signInWithPassword({ email: email, password: senha })
+      .then(function(res){
+        if (res.error) erroLogin("E-mail ou senha incorretos. Confira e tente de novo.");
+      })
+      .catch(function(){ erroLogin("Não consegui conectar. Confira a internet e tente de novo."); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Entrar"; });
+  });
+  $("loginSenha").addEventListener("keydown", function(e){
+    if (e.key === "Enter") $("entrar").click();
+  });
+  $("usarSemLogin").addEventListener("click", function(){ mostrarLogin(false); });
+  $("sair").addEventListener("click", function(){
+    if (sb) sb.auth.signOut();
+    histCache = null;
+    atualizarUsuario(null);
+    renderHistorico();
+  });
+  if (sb) {
+    sb.auth.getSession().then(function(res){
+      atualizarUsuario(res.data && res.data.session ? res.data.session.user : null);
+    }).catch(function(){ mostrarLogin(false); });
+    sb.auth.onAuthStateChange(function(_evento, session){
+      atualizarUsuario(session ? session.user : null);
+    });
+  }
 
   carregarPrefs();
   renderHistorico();
