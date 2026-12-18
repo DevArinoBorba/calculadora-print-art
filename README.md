@@ -114,11 +114,11 @@ usuário autenticado lê e escreve; acesso anônimo é negado.
   página para repor (destaque maior abaixo de 150 g).
 - **Ajustar peso** serve para corrigir o restante depois de pesar o rolo.
 
-## Abas: Início, Calcular, Orçamentos, Estoque e Caixa
+## Abas: Início, Calculadora, Orçamentos, Estoque e Caixa
 
 O aplicativo é organizado em 5 abas (barra embaixo no celular, menu lateral no
 computador): **Início** (painel com alerta de filamento acabando, resumo do mês
-e orçamentos pendentes), **Calcular** (a calculadora completa), **Orçamentos**
+e orçamentos pendentes), **Calculadora** (a calculadora completa), **Orçamentos**
 (pendentes/aprovados, aprovar desconta do estoque), **Estoque** (filamentos com
 barra de nível; preço pago é só registro, custo fixo de R$ 100/rolo) e **Caixa**
 (lançamentos do mês, saldo, entrada/saída manual). Ao aprovar um orçamento, a
