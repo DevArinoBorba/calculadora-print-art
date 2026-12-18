@@ -406,6 +406,51 @@
     .grade-desktop{display:grid; grid-template-columns:1.2fr .8fr; gap:16px; align-items:start;}
   }
 
+  /* ===== relatório do mês (aba Caixa) ===== */
+  .rel-mes{display:flex; align-items:center; gap:8px; margin-bottom:14px;}
+  .rel-mes button{flex:none; width:44px; height:46px; border:1.5px solid var(--borda);
+    background:var(--cinza); border-radius:12px; font-size:1.3rem; font-weight:800;
+    color:var(--texto); cursor:pointer; font-family:inherit; line-height:1;}
+  .rel-mes button:disabled{opacity:.35; cursor:default;}
+  .rel-mes input[type="month"]{flex:1; min-width:0; padding:11px 14px;
+    border:1.5px solid var(--borda); border-radius:12px; font-size:1rem; font-weight:700;
+    background:var(--cinza); color:var(--texto); outline:none; font-family:inherit;}
+  .rel-mes input[type="month"]:focus{border-color:var(--vermelho); background:#fff;}
+  .rel-grade{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .rel-item{background:var(--cinza); border:1.5px solid var(--borda); border-radius:14px;
+    padding:12px 14px; min-width:0;}
+  .rel-item .rotulo{font-size:.68rem; font-weight:800; letter-spacing:.6px;
+    text-transform:uppercase; color:var(--muted);}
+  .rel-item .valor{font-size:1.22rem; font-weight:800; margin-top:3px;
+    font-variant-numeric:tabular-nums; word-break:break-word;}
+  .rel-item .valor.verde{color:#1faa55;}
+  .rel-item .valor.vermelho{color:var(--vermelho-escuro);}
+  .rel-item .detalhe{font-size:.78rem; color:var(--muted); margin-top:2px; line-height:1.45;}
+  .rel-item.destaque{grid-column:1/-1; background:var(--preto); border-color:var(--preto); color:#fff;}
+  .rel-item.destaque .rotulo{color:#c9c9cf;}
+  .rel-item.destaque .valor{color:#ff4d6d; font-size:1.6rem;}
+  .rel-item.destaque .valor.negativo{color:#ffb3c1;}
+  .rel-item.destaque .detalhe{color:#c9c9cf;}
+  .rel-subtitulo{font-size:.92rem; font-weight:800; margin:18px 0 10px;}
+  .rel-linha{margin-bottom:9px;}
+  .rel-linha-topo{display:flex; justify-content:space-between; gap:10px;
+    font-size:.88rem; margin-bottom:4px;}
+  .rel-linha-topo .nome{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .rel-linha-topo .num{font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .rel-barra{height:10px; background:#e9e9ed; border-radius:6px; overflow:hidden;}
+  .rel-barra>div{height:100%; border-radius:6px; min-width:0;}
+  .rel-barra .b-entrada{background:#1faa55;}
+  .rel-barra .b-saida{background:var(--vermelho);}
+  .rel-semana{margin-bottom:12px;}
+  .rel-semana .rel-linha{margin-bottom:5px;}
+  .rel-semana-rot{font-size:.78rem; font-weight:800; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px;}
+  .rel-legenda{display:flex; gap:16px; font-size:.8rem; color:var(--muted); margin-bottom:10px;}
+  .rel-legenda i{display:inline-block; width:12px; height:12px; border-radius:3px;
+    margin-right:5px; vertical-align:-1px;}
+  .rel-nota{font-size:.8rem; color:var(--muted); line-height:1.55; margin-top:14px;}
+  @media (min-width:900px){ .rel-grade{grid-template-columns:repeat(3,1fr);} }
+
   /* ===== marca Print Art (cabeçalho refinado) ===== */
   .logo-simbolo{display:inline-flex; align-items:center; justify-content:center; flex:none;
     background:linear-gradient(145deg,#ffffff 55%,#ececf0); border-radius:22%;
@@ -862,6 +907,18 @@
       <div class="mini"><div class="rotulo">Saldo do mês</div>
         <div class="valor" id="caixaSaldo">—</div></div>
     </div>
+    <section class="card" id="relatorioCard">
+      <div class="hist-topo"><h2>Relatório do mês</h2></div>
+      <div class="rel-mes">
+        <button type="button" id="relMesAnterior" aria-label="Mês anterior">‹</button>
+        <input type="month" id="relMes" aria-label="Mês do relatório">
+        <button type="button" id="relMesProximo" aria-label="Próximo mês">›</button>
+      </div>
+      <div id="relatorioConteudo">
+        <p class="hist-vazio">Entre com seu usuário para ver o relatório do mês.</p>
+      </div>
+      <button class="btn btn-verde" id="relWhats" type="button" style="margin-top:14px">Compartilhar resumo no WhatsApp</button>
+    </section>
     <section class="card">
       <h2>Novo lançamento</h2>
       <div class="tipo-toggle" id="tipoLancamento">
@@ -1294,6 +1351,7 @@
       producaoStatus: row.producao_status || null,
       prazoEntrega: row.prazo_entrega || "",
       valorPago: parseFloat(row.valor_pago) || 0,
+      aprovadoEm: row.aprovado_em || null, entregueEm: row.entregue_em || null,
       cores: Array.isArray(d.cores) ? d.cores : []
     };
   }
@@ -1305,6 +1363,7 @@
         histCache = (res.data || []).map(itemDoBanco);
         gravarJSON(CHAVE_HIST, histCache);
         renderHistorico();
+        if (typeof carregarRelatorio === "function") carregarRelatorio();
       })
       .catch(function(){});
   }
@@ -1873,6 +1932,11 @@
   function aposAprovar(item){
     // aprovado vira pedido na fila; no caixa so entra o que foi pago (sinal)
     item.status = "aprovado";
+    if (sb && item.id && !item.aprovadoEm) {
+      item.aprovadoEm = new Date().toISOString();
+      sb.from("orcamentos").update({ aprovado_em: item.aprovadoEm })
+        .eq("id", item.id).then(function(){}, function(){});
+    }
     if (!item.producaoStatus) item.producaoStatus = "na_fila";
     var total = valorOrcamento(item);
     var sugestao = Math.round(total / 2 * 100) / 100;
@@ -1943,7 +2007,8 @@
     sb.rpc("estornar_orcamento", { p_orcamento: item.id })
       .then(function(res){
         if (res.error) { btn.disabled = false; window.alert("Não consegui estornar. Tente de novo."); renderHistorico(); return; }
-        sb.from("lancamentos_caixa").delete().eq("orcamento_id", item.id)
+        sb.from("orcamentos").update({ aprovado_em: null, entregue_em: null }).eq("id", item.id)
+          .then(function(){ return sb.from("lancamentos_caixa").delete().eq("orcamento_id", item.id); })
           .then(function(){ carregarFilamentos(); carregarHistoricoBanco(); carregarCaixa(); renderPedidos(); })
           .catch(function(){ carregarFilamentos(); carregarHistoricoBanco(); renderPedidos(); });
       })
@@ -2048,7 +2113,8 @@
     }
     mostrarLogin(!usuarioAtual && !!sb);
     if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); }
-    else { filamentos = []; lancamentos = []; renderEstoque(); renderCaixa(); renderInicio(); }
+    else { filamentos = []; lancamentos = []; renderEstoque(); renderCaixa(); renderInicio();
+      if (typeof carregarRelatorio === "function") carregarRelatorio(); }
   }
   function erroLogin(msg){
     var a = $("loginAviso");
@@ -2262,6 +2328,7 @@
     if (aba === "impressoras" || aba === "pedidos" || aba === "inicio") {
       if (typeof carregarImpressoras === "function") carregarImpressoras(false);
     }
+    if (aba === "caixa" && typeof carregarRelatorio === "function") carregarRelatorio();
   }
   document.querySelectorAll("[data-aba]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-aba")); });
@@ -2275,7 +2342,8 @@
   var tipoLancamento = "entrada";
   function mesAtual(){ var d = new Date(); return { ano:d.getFullYear(), mes:d.getMonth() }; }
   function carregarCaixa(){
-    if (!sb || !usuarioAtual) { lancamentos = []; renderCaixa(); renderInicio(); return; }
+    if (!sb || !usuarioAtual) { lancamentos = []; renderCaixa(); renderInicio();
+      if (typeof carregarRelatorio === "function") carregarRelatorio(); return; }
     var m = mesAtual();
     var ini = m.ano + "-" + String(m.mes + 1).padStart(2, "0") + "-01";
     var fim = m.mes === 11 ? (m.ano + 1) + "-01-01"
@@ -2286,6 +2354,7 @@
       .then(function(res){
         if (!res.error) lancamentos = res.data || [];
         renderCaixa(); renderInicio();
+        if (typeof carregarRelatorio === "function") carregarRelatorio();
       }).catch(function(){ renderCaixa(); renderInicio(); });
   }
   function totaisCaixa(){
@@ -2372,6 +2441,363 @@
           .then(function(){ carregarCaixa(); }).catch(function(){});
       });
   });
+
+  // ---------- relatório do mês (dentro da aba Caixa) ----------
+  var MESES_NOME = ["janeiro","fevereiro","março","abril","maio","junho",
+    "julho","agosto","setembro","outubro","novembro","dezembro"];
+  var relMesSel = mesAtual(); // { ano, mes } exibido no relatório
+  var relUltimo = null; // último cálculo, para o botão do WhatsApp
+  var relSeq = 0; // evita resposta antiga sobrescrever a nova
+
+  // [relatorio-calculo-inicio]
+  // Cálculo puro do relatório (sem tela nem banco), para poder testar isolado.
+  // entrada: { ano, mes (0-11), lancamentos, pedidos, movimentacoes, impressoes }
+  //  lancamentos:    [{ tipo, categoria, valor, data "AAAA-MM-DD", orcamento_id }]
+  //  pedidos:        aprovados [{ nome, producao_status, custo (por peça),
+  //                    quantidade, preco_venda, valor_pago, kitTotal,
+  //                    criado_em, aprovado_em, entregue_em }]
+  //  movimentacoes:  [{ gramas (negativo = saiu do estoque), criado_em }]
+  //  impressoes:     [{ duracao_seg, resultado, fim }]
+  function calcularRelatorio(entrada){
+    var ano = entrada.ano, mes = entrada.mes;
+    function noMesData(dataTxt){ // "AAAA-MM-DD"
+      var p = String(dataTxt || "").split("-");
+      return p.length === 3 && parseInt(p[0], 10) === ano &&
+        parseInt(p[1], 10) === mes + 1;
+    }
+    function diaData(dataTxt){ return parseInt(String(dataTxt || "").split("-")[2], 10) || 1; }
+    function noMesISO(iso){
+      if (!iso) return false;
+      var d = new Date(iso);
+      return !isNaN(d) && d.getFullYear() === ano && d.getMonth() === mes;
+    }
+    function dinheiro(v){ return Math.round((parseFloat(v) || 0) * 100) / 100; }
+
+    var ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    var faixas = [[1,7],[8,14],[15,21],[22,28]];
+    if (ultimoDia > 28) faixas.push([29, ultimoDia]);
+    var semanas = faixas.map(function(f){
+      return { rotulo: "Dias " + f[0] + "–" + f[1], de: f[0], ate: f[1],
+               entradas: 0, saidas: 0 };
+    });
+
+    var entradas = 0, entradasVendas = 0, saidas = 0;
+    var porCategoria = {};
+    (entrada.lancamentos || []).forEach(function(l){
+      if (!noMesData(l.data)) return;
+      var valor = parseFloat(l.valor) || 0;
+      var dia = diaData(l.data);
+      var semana = semanas.filter(function(s){ return dia >= s.de && dia <= s.ate; })[0];
+      if (l.tipo === "entrada") {
+        entradas += valor;
+        if (l.categoria === "Venda" || l.orcamento_id) entradasVendas += valor;
+        if (semana) semana.entradas += valor;
+      } else {
+        saidas += valor;
+        var cat = l.categoria || "Outro";
+        porCategoria[cat] = (porCategoria[cat] || 0) + valor;
+        if (semana) semana.saidas += valor;
+      }
+    });
+    var despesasPorCategoria = Object.keys(porCategoria).map(function(cat){
+      return { categoria: cat, valor: dinheiro(porCategoria[cat]) };
+    }).sort(function(a, b){ return b.valor - a.valor; });
+
+    var aReceber = 0, pedidosDevendo = 0;
+    var entregues = [], custoEntregues = 0, pecasEntregues = 0;
+    var vendasPorProduto = {};
+    (entrada.pedidos || []).forEach(function(p){
+      var qtd = p.quantidade || 1;
+      var total = p.kitTotal != null ? parseFloat(p.kitTotal)
+        : (parseFloat(p.preco_venda) || 0) * qtd;
+      var falta = Math.max(dinheiro(total - (parseFloat(p.valor_pago) || 0)), 0);
+      if (falta > 0.005) { aReceber += falta; pedidosDevendo++; }
+      // entregue no mês: pela data da entrega; pedidos antigos sem essa
+      // data contam pela data em que o orçamento foi criado
+      if (p.producao_status === "entregue" &&
+          noMesISO(p.entregue_em || p.criado_em)) {
+        entregues.push({ nome: p.nome || "Produto sem nome", qtd: qtd });
+        pecasEntregues += qtd;
+        custoEntregues += (parseFloat(p.custo) || 0) * qtd;
+      }
+      // mais vendido: aprovados no mês (data da aprovação; antigos, criação)
+      if (noMesISO(p.aprovado_em || p.criado_em)) {
+        var nome = p.nome || "Produto sem nome";
+        if (!vendasPorProduto[nome]) vendasPorProduto[nome] = { nome: nome, qtd: 0, pedidos: 0 };
+        vendasPorProduto[nome].qtd += qtd;
+        vendasPorProduto[nome].pedidos++;
+      }
+    });
+    var maisVendido = Object.keys(vendasPorProduto)
+      .map(function(n){ return vendasPorProduto[n]; })
+      .sort(function(a, b){ return b.qtd - a.qtd || b.pedidos - a.pedidos; })[0] || null;
+
+    // filamento: movimentação negativa saiu do estoque; estorno/ajuste
+    // positivo devolve. Gasto líquido do mês, a R$ 100/kg (custo fixo).
+    var gramasLiquidas = 0;
+    (entrada.movimentacoes || []).forEach(function(m){
+      if (noMesISO(m.criado_em)) gramasLiquidas += parseFloat(m.gramas) || 0;
+    });
+    var gramas = Math.round(-gramasLiquidas * 10) / 10;
+
+    var segundos = 0, impressoesQtd = 0, impressoesFalhas = 0;
+    (entrada.impressoes || []).forEach(function(i){
+      if (!noMesISO(i.fim)) return;
+      impressoesQtd++;
+      if (i.resultado === "falhou") impressoesFalhas++;
+      segundos += parseFloat(i.duracao_seg) || 0;
+    });
+
+    semanas.forEach(function(s){
+      s.entradas = dinheiro(s.entradas); s.saidas = dinheiro(s.saidas);
+      delete s.de; delete s.ate;
+    });
+    return {
+      ano: ano, mes: mes,
+      entradas: dinheiro(entradas),
+      entradasVendas: dinheiro(entradasVendas),
+      entradasOutras: dinheiro(entradas - entradasVendas),
+      saidas: dinheiro(saidas),
+      saldoCaixa: dinheiro(entradas - saidas),
+      despesasPorCategoria: despesasPorCategoria,
+      aReceber: dinheiro(aReceber), pedidosDevendo: pedidosDevendo,
+      entregues: entregues, pecasEntregues: pecasEntregues,
+      custoEntregues: dinheiro(custoEntregues),
+      lucro: dinheiro(entradas - saidas - custoEntregues),
+      gramas: gramas, gramasReais: dinheiro(gramas / 1000 * 100),
+      maisVendido: maisVendido,
+      horasImpressao: Math.round(segundos / 360) / 10,
+      impressoesQtd: impressoesQtd, impressoesFalhas: impressoesFalhas,
+      semanas: semanas
+    };
+  }
+  // [relatorio-calculo-fim]
+
+  function relMesTxt(ano, mes){
+    return ano + "-" + String(mes + 1).padStart(2, "0");
+  }
+  function sincronizarSeletorRelatorio(){
+    var atual = mesAtual();
+    $("relMes").value = relMesTxt(relMesSel.ano, relMesSel.mes);
+    $("relMes").max = relMesTxt(atual.ano, atual.mes);
+    $("relMesProximo").disabled =
+      relMesSel.ano === atual.ano && relMesSel.mes === atual.mes;
+  }
+  function mudarMesRelatorio(ano, mes){
+    var atual = mesAtual();
+    if (ano > atual.ano || (ano === atual.ano && mes > atual.mes)) {
+      ano = atual.ano; mes = atual.mes; // relatório não vai para o futuro
+    }
+    relMesSel = { ano: ano, mes: mes };
+    sincronizarSeletorRelatorio();
+    carregarRelatorio();
+  }
+  $("relMesAnterior").addEventListener("click", function(){
+    var d = new Date(relMesSel.ano, relMesSel.mes - 1, 1);
+    mudarMesRelatorio(d.getFullYear(), d.getMonth());
+  });
+  $("relMesProximo").addEventListener("click", function(){
+    var d = new Date(relMesSel.ano, relMesSel.mes + 1, 1);
+    mudarMesRelatorio(d.getFullYear(), d.getMonth());
+  });
+  $("relMes").addEventListener("change", function(){
+    var p = String($("relMes").value || "").split("-");
+    if (p.length === 2) mudarMesRelatorio(parseInt(p[0], 10), parseInt(p[1], 10) - 1);
+    else sincronizarSeletorRelatorio();
+  });
+
+  function carregarRelatorio(){
+    var caixa = $("relatorioConteudo");
+    if (!caixa) return;
+    if (!sb || !usuarioAtual) {
+      relUltimo = null;
+      caixa.innerHTML = '<p class="hist-vazio">Entre com seu usuário para ver o relatório do mês.</p>';
+      return;
+    }
+    var seq = ++relSeq;
+    var ano = relMesSel.ano, mes = relMesSel.mes;
+    var iniData = relMesTxt(ano, mes) + "-01";
+    var prox = new Date(ano, mes + 1, 1);
+    var fimData = relMesTxt(prox.getFullYear(), prox.getMonth()) + "-01";
+    var iniISO = new Date(ano, mes, 1).toISOString();
+    var fimISO = prox.toISOString();
+    caixa.innerHTML = '<p class="hist-vazio">Carregando o relatório…</p>';
+    Promise.all([
+      sb.from("lancamentos_caixa").select("*")
+        .gte("data", iniData).lt("data", fimData),
+      sb.from("orcamentos").select("*").eq("status", "aprovado").limit(1000),
+      sb.from("movimentacoes_estoque").select("gramas,criado_em")
+        .gte("criado_em", iniISO).lt("criado_em", fimISO),
+      sb.from("impressoes_historico").select("duracao_seg,resultado,fim")
+        .gte("fim", iniISO).lt("fim", fimISO)
+    ]).then(function(res){
+      if (seq !== relSeq) return;
+      if (res.some(function(r){ return r.error; })) {
+        relUltimo = null;
+        caixa.innerHTML = '<p class="hist-vazio">Não consegui carregar o relatório. ' +
+          'Confira a internet e toque de novo na aba Caixa.</p>';
+        return;
+      }
+      relUltimo = calcularRelatorio({
+        ano: ano, mes: mes,
+        lancamentos: res[0].data || [],
+        pedidos: (res[1].data || []).map(function(o){
+          return {
+            nome: o.nome_produto, producao_status: o.producao_status,
+            custo: o.custo, quantidade: o.quantidade,
+            preco_venda: o.preco_venda, valor_pago: o.valor_pago,
+            kitTotal: o.dados && o.dados.kitTotal != null ? o.dados.kitTotal : null,
+            criado_em: o.criado_em,
+            aprovado_em: o.aprovado_em || null,
+            entregue_em: o.entregue_em || null
+          };
+        }),
+        movimentacoes: res[2].data || [],
+        impressoes: res[3].data || []
+      });
+      renderRelatorio();
+    }).catch(function(){
+      if (seq !== relSeq) return;
+      relUltimo = null;
+      caixa.innerHTML = '<p class="hist-vazio">Não consegui carregar o relatório. ' +
+        'Confira a internet e toque de novo na aba Caixa.</p>';
+    });
+  }
+
+  function relItem(rotulo, valor, detalhe, classeValor){
+    return '<div class="rel-item"><div class="rotulo">' + rotulo + '</div>' +
+      '<div class="valor' + (classeValor ? " " + classeValor : "") + '">' + valor + '</div>' +
+      (detalhe ? '<div class="detalhe">' + detalhe + '</div>' : "") + '</div>';
+  }
+  function renderRelatorio(){
+    var r = relUltimo;
+    if (!r) return;
+    var nomeMes = MESES_NOME[r.mes] + " de " + r.ano;
+    var vazio = !r.entradas && !r.saidas && !r.entregues.length &&
+      !r.gramas && !r.impressoesQtd;
+    var html = "";
+    if (vazio) {
+      html += '<p class="hist-vazio" style="margin-bottom:12px">Nenhum movimento em ' +
+        nomeMes + ' ainda. Conforme as vendas e despesas forem lançadas, ' +
+        'os números aparecem aqui.</p>';
+    }
+    html += '<div class="rel-grade">';
+    html += '<div class="rel-item destaque"><div class="rotulo">Lucro estimado · ' +
+      nomeMes + '</div><div class="valor' + (r.lucro < 0 ? " negativo" : "") + '">' +
+      brl(r.lucro) + '</div><div class="detalhe">Recebido no mês (' + brl(r.entradas) +
+      ') − despesas do caixa (' + brl(r.saidas) + ') − custo de produção dos ' +
+      'pedidos entregues no mês (' + brl(r.custoEntregues) + ').</div></div>';
+    html += relItem("Recebido no mês", brl(r.entradas),
+      r.entradasOutras > 0
+        ? "vendas " + brl(r.entradasVendas) + " · outras entradas " + brl(r.entradasOutras)
+        : "entradas do caixa (sinais e pagamentos)",
+      "verde");
+    html += relItem("Despesas no mês", brl(r.saidas),
+      "saídas do caixa · saldo do mês " + brl(r.saldoCaixa), "vermelho");
+    html += relItem("A receber (hoje)", brl(r.aReceber),
+      r.pedidosDevendo
+        ? r.pedidosDevendo + (r.pedidosDevendo === 1 ? " pedido devendo" : " pedidos devendo")
+        : "nenhum pedido devendo",
+      r.aReceber > 0 ? "vermelho" : "verde");
+    html += relItem("Pedidos entregues",
+      r.entregues.length + (r.entregues.length === 1 ? " pedido" : " pedidos"),
+      r.entregues.length
+        ? r.pecasEntregues + (r.pecasEntregues === 1 ? " peça" : " peças") +
+          " · custo de produção " + brl(r.custoEntregues)
+        : "nenhuma entrega neste mês");
+    html += relItem("Filamento gasto",
+      (Math.round(r.gramas * 10) / 10).toLocaleString("pt-BR") + " g",
+      "≈ " + brl(r.gramasReais) + " pelo custo fixo de R$ 100/kg");
+    html += relItem("Produto mais vendido",
+      r.maisVendido ? esc(r.maisVendido.nome) : "—",
+      r.maisVendido
+        ? r.maisVendido.qtd + (r.maisVendido.qtd === 1 ? " peça aprovada" : " peças aprovadas") +
+          " no mês"
+        : "nenhum pedido aprovado neste mês");
+    html += relItem("Horas de impressão",
+      r.impressoesQtd
+        ? r.horasImpressao.toLocaleString("pt-BR") + " h"
+        : "—",
+      r.impressoesQtd
+        ? r.impressoesQtd + (r.impressoesQtd === 1 ? " impressão" : " impressões") +
+          " no histórico da Bambu" +
+          (r.impressoesFalhas ? " · " + r.impressoesFalhas + " com falha" : "")
+        : "sem registro no histórico da Bambu neste mês");
+    html += "</div>";
+
+    if (r.despesasPorCategoria.length) {
+      var maiorDespesa = r.despesasPorCategoria[0].valor || 1;
+      html += '<div class="rel-subtitulo">Despesas por categoria</div>' +
+        r.despesasPorCategoria.map(function(d){
+          return '<div class="rel-linha"><div class="rel-linha-topo">' +
+            '<span class="nome">' + esc(d.categoria) + '</span>' +
+            '<span class="num">' + brl(d.valor) + '</span></div>' +
+            '<div class="rel-barra"><div class="b-saida" style="width:' +
+            Math.max(2, Math.round(d.valor / maiorDespesa * 100)) + '%"></div></div></div>';
+        }).join("");
+    }
+
+    var maiorSemana = Math.max.apply(null, r.semanas.map(function(s){
+      return Math.max(s.entradas, s.saidas);
+    }).concat([1]));
+    html += '<div class="rel-subtitulo">Entradas × saídas por semana</div>' +
+      '<div class="rel-legenda"><span><i style="background:#1faa55"></i>Entradas</span>' +
+      '<span><i style="background:var(--vermelho)"></i>Saídas</span></div>' +
+      r.semanas.map(function(s){
+        var linha = function(classe, valor){
+          return '<div class="rel-linha"><div class="rel-linha-topo">' +
+            '<span class="nome"></span><span class="num">' + brl(valor) + '</span></div>' +
+            '<div class="rel-barra"><div class="' + classe + '" style="width:' +
+            (valor > 0 ? Math.max(2, Math.round(valor / maiorSemana * 100)) : 0) +
+            '%"></div></div></div>';
+        };
+        return '<div class="rel-semana"><div class="rel-semana-rot">' + s.rotulo +
+          '</div>' + linha("b-entrada", s.entradas) + linha("b-saida", s.saidas) + '</div>';
+      }).join("");
+
+    html += '<p class="rel-nota">Como ler: o lucro é uma <b>estimativa</b>. ' +
+      'O recebido conta o dinheiro que entrou no caixa no mês (inclusive sinal de ' +
+      'pedido ainda não entregue); o custo descontado é o dos pedidos entregues ' +
+      'no mês. Se uma compra de filamento foi lançada como despesa no caixa, ela ' +
+      'aparece nas despesas e o filamento também entra no custo da peça — nesses ' +
+      'meses o lucro fica um pouco menor que o real. “A receber” é a foto de hoje, ' +
+      'não muda com o mês escolhido. Entregas e aprovações contam pela data em que ' +
+      'aconteceram no aplicativo (pedidos antigos, pela data do orçamento).</p>';
+    $("relatorioConteudo").innerHTML = html;
+  }
+
+  $("relWhats").addEventListener("click", function(){
+    var r = relUltimo;
+    if (!r) {
+      window.alert("Entre com seu usuário e aguarde o relatório carregar para compartilhar.");
+      return;
+    }
+    var linhas = [
+      "*Print Art — relatório de " + MESES_NOME[r.mes] + " de " + r.ano + "*",
+      "",
+      "Recebido no mês: *" + brl(r.entradas) + "*",
+      "Despesas no mês: *" + brl(r.saidas) + "*",
+      "Lucro estimado: *" + brl(r.lucro) + "*",
+      "A receber (hoje): " + brl(r.aReceber) +
+        (r.pedidosDevendo ? " (" + r.pedidosDevendo +
+          (r.pedidosDevendo === 1 ? " pedido" : " pedidos") + ")" : ""),
+      "Pedidos entregues: " + r.entregues.length +
+        " (" + r.pecasEntregues + (r.pecasEntregues === 1 ? " peça" : " peças") + ")",
+      "Filamento gasto: " + (Math.round(r.gramas * 10) / 10).toLocaleString("pt-BR") +
+        " g (≈ " + brl(r.gramasReais) + ")"
+    ];
+    if (r.maisVendido) {
+      linhas.push("Produto mais vendido: " + r.maisVendido.nome +
+        " (" + r.maisVendido.qtd + (r.maisVendido.qtd === 1 ? " peça" : " peças") + ")");
+    }
+    if (r.impressoesQtd) {
+      linhas.push("Horas de impressão: " +
+        r.horasImpressao.toLocaleString("pt-BR") + " h (" + r.impressoesQtd +
+        (r.impressoesQtd === 1 ? " impressão" : " impressões") + ")");
+    }
+    window.open("https://wa.me/?text=" + encodeURIComponent(linhas.join("\n")), "_blank");
+  });
+  sincronizarSeletorRelatorio();
 
   // ---------- pedidos (fila de producao) ----------
   var ORDEM_PRODUCAO = ["na_fila", "imprimindo", "pronto", "entregue"];
@@ -2479,11 +2905,19 @@
   function mudarStatusPedido(item, novoStatus, btn){
     if (!sb || !usuarioAtual || !item.id) return;
     if (btn) btn.disabled = true;
-    sb.from("orcamentos").update({ producao_status: novoStatus }).eq("id", item.id)
+    var dadosStatus = { producao_status: novoStatus };
+    if (novoStatus === "entregue") dadosStatus.entregue_em = new Date().toISOString();
+    else if (item.producaoStatus === "entregue") dadosStatus.entregue_em = null;
+    sb.from("orcamentos").update(dadosStatus).eq("id", item.id)
       .then(function(res){
         if (res.error) { window.alert("Não consegui mudar o status. Tente de novo."); }
-        else item.producaoStatus = novoStatus;
+        else {
+          item.producaoStatus = novoStatus;
+          item.entregueEm = dadosStatus.entregue_em !== undefined
+            ? dadosStatus.entregue_em : item.entregueEm;
+        }
         renderPedidos(); renderHistorico();
+        if (typeof carregarRelatorio === "function") carregarRelatorio();
       })
       .catch(function(){ if (btn) btn.disabled = false; });
   }

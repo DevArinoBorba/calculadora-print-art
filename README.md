@@ -183,3 +183,29 @@ conexão toda hora (ban de 24h a 7 dias), o estado fica em cache no banco
 e renova no máximo a cada 3 minutos enquanto o aplicativo está aberto —
 não é tempo real de segundo em segundo, e com o aplicativo fechado nada é
 consultado (o histórico só registra o que foi visto com ele aberto).
+
+## Relatório do mês (aba Caixa)
+
+No topo da aba **Caixa** fica o **Relatório do mês**, com seletor de mês
+(setas ‹ › ou o campo de mês; não vai para o futuro). Ele mostra, do mês
+escolhido: recebido (entradas do caixa, separando vendas de outras
+entradas), despesas (saídas do caixa) e despesas agrupadas por categoria,
+pedidos entregues e peças, filamento gasto em gramas e em reais pelo custo
+fixo de R$ 100/kg (movimentações de estoque do mês, líquido de estornos e
+ajustes), produto mais vendido (peças aprovadas no mês), horas de impressão
+do histórico da Bambu e um gráfico de barras de entradas × saídas por
+semana do mês (dias 1–7, 8–14, 15–21, 22–28 e 29–fim). O **a receber** é a
+foto de hoje (pedidos aprovados com falta), não muda com o mês escolhido.
+O botão **Compartilhar resumo no WhatsApp** abre o WhatsApp com os números
+principais prontos para enviar.
+
+**Lucro estimado = recebido no mês − despesas do caixa − custo de produção
+dos pedidos entregues no mês** (custo por peça da calculadora × quantidade).
+É estimativa: o recebido inclui sinal de pedido ainda não entregue, e uma
+compra de filamento lançada como despesa no caixa aparece nas despesas ao
+mesmo tempo em que o filamento entra no custo da peça — nesses meses o
+lucro fica um pouco menor que o real.
+
+As datas de aprovação e de entrega passaram a ser gravadas no orçamento
+(colunas `aprovado_em` e `entregue_em`); pedidos antigos sem essas datas
+contam pela data em que o orçamento foi criado.
