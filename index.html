@@ -246,6 +246,37 @@
     border-radius:10px; padding:10px 6px; cursor:pointer; font-size:.9rem; font-family:inherit;}
   .mini-clicavel{cursor:pointer;}
 
+  /* ===== impressoras (Bambu Cloud) ===== */
+  .imp-item{background:var(--cinza); border:1.5px solid var(--borda); border-radius:14px;
+    padding:14px; margin-bottom:12px;}
+  .imp-topo{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .imp-nome{font-weight:800; font-size:1.05rem; line-height:1.25;}
+  .imp-modelo{font-size:.8rem; color:var(--muted); margin-top:2px;}
+  .imp-estado{display:inline-block; font-size:.72rem; font-weight:800; border-radius:7px;
+    padding:3px 9px; color:#fff; background:#6b6b72; white-space:nowrap;}
+  .imp-estado.imprimindo{background:#f0a500;}
+  .imp-estado.pausada{background:#e8590c;}
+  .imp-estado.concluida,.imp-estado.pronta{background:#1faa55;}
+  .imp-estado.falhou{background:var(--vermelho);}
+  .imp-estado.preparando{background:#1971c2;}
+  .imp-arquivo{font-weight:700; margin-top:10px; word-break:break-word;}
+  .imp-barra{height:12px; background:#e4e4e7; border-radius:7px; overflow:hidden; margin:8px 0 6px;}
+  .imp-barra>div{height:100%; background:var(--vermelho); border-radius:7px; transition:width .6s;}
+  .imp-grade{display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-top:10px;
+    font-size:.86rem;}
+  .imp-grade b{font-variant-numeric:tabular-nums;}
+  .imp-grade .rot{color:var(--muted); font-weight:700; font-size:.74rem;
+    text-transform:uppercase; letter-spacing:.4px; display:block;}
+  .imp-erro{background:#fdeef1; border:1.5px solid #f6c6d0; color:var(--vermelho-escuro);
+    border-radius:10px; padding:9px 12px; margin-top:10px; font-weight:700; font-size:.86rem;}
+  .imp-vinculo{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center;}
+  .imp-vinculo select{flex:1; min-width:160px; padding:10px 12px;}
+  .imp-atualizado{font-size:.76rem; color:var(--muted); margin-top:10px;}
+  .imp-faixa{background:var(--preto); color:#fff; border-radius:14px; padding:13px 15px;
+    margin-bottom:14px; cursor:pointer;}
+  .imp-faixa .imp-arquivo{margin-top:4px;}
+  .imp-faixa .imp-barra{background:#3a3a40;}
+
   /* ===== layout com abas (mockups aprovados) ===== */
   body{background:#f4f4f5; background-image:none;}
   .layout{display:flex; min-height:100vh;}
@@ -267,7 +298,7 @@
   .tabbar{position:fixed; left:0; right:0; bottom:0; z-index:40; background:#fff;
     border-top:1px solid var(--borda); display:flex; padding:6px 2px calc(6px + env(safe-area-inset-bottom));}
   .tabbar button{flex:1; min-width:0; background:none; border:none; cursor:pointer; color:var(--muted);
-    font-size:.56rem; font-weight:700; display:flex; flex-direction:column; align-items:center;
+    font-size:.5rem; font-weight:700; display:flex; flex-direction:column; align-items:center;
     gap:2px; padding:6px 0; position:relative; font-family:inherit; white-space:nowrap;}
   .tabbar button .ico{font-size:1.25rem; line-height:1;}
   .tabbar button .ico,.sidebar nav button .ico{display:inline-flex; align-items:center; justify-content:center;}
@@ -394,6 +425,7 @@
       <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
       <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesSide" style="display:none"></span></button>
       <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosSide" style="display:none"></span></button>
+      <button type="button" data-aba="impressoras"><span class="ico">🖨️</span>Impressoras<span class="selo" id="seloImpressorasSide" style="display:none"></span></button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
     </nav>
@@ -431,6 +463,9 @@
       <div class="mini mini-clicavel" data-ir="pedidos" role="button" tabindex="0"><div class="rotulo">Pedidos na fila</div>
         <div class="valor" id="resumoPedidos">—</div>
         <div class="detalhe" id="resumoPedidosDetalhe"></div></div>
+      <div class="mini mini-clicavel" data-ir="impressoras" role="button" tabindex="0"><div class="rotulo">Impressoras</div>
+        <div class="valor" id="resumoImpressoras">—</div>
+        <div class="detalhe" id="resumoImpressorasDetalhe">conecte a conta Bambu</div></div>
       <div class="mini mini-clicavel" data-ir="pedidos" role="button" tabindex="0"><div class="rotulo">A receber</div>
         <div class="valor" id="resumoReceber" style="color:var(--vermelho-escuro)">—</div>
         <div class="detalhe" id="resumoReceberDetalhe"></div></div>
@@ -642,6 +677,7 @@
   </section>
 
   <section class="painel" id="painel-pedidos">
+    <div id="pedidosImpressora"></div>
     <div class="resumo" style="grid-template-columns:1fr 1fr 1fr">
       <div class="mini"><div class="rotulo">Na fila + imprimindo</div>
         <div class="valor" id="pedidosAtivos">—</div>
@@ -660,6 +696,49 @@
     <section class="card">
       <div class="hist-topo"><h2>Entregues</h2></div>
       <div id="pedidosEntregues"></div>
+    </section>
+  </section>
+
+  <section class="painel" id="painel-impressoras">
+    <section class="card" id="bambuConectarCard">
+      <div class="hist-topo"><h2>Conta Bambu</h2></div>
+      <p class="aviso" style="display:block">Conecte a conta da Bambu Lab para acompanhar
+        as impressoras aqui no aplicativo, sem precisar do Bambu Handy. É só leitura:
+        o aplicativo mostra o estado, mas não comanda a impressora.</p>
+      <div class="campo">
+        <label for="bambuEmail">Email da conta Bambu</label>
+        <input type="email" id="bambuEmail" autocomplete="username" placeholder="seu@email.com">
+      </div>
+      <div class="campo">
+        <label for="bambuSenha">Senha da conta Bambu</label>
+        <input type="password" id="bambuSenha" autocomplete="current-password" placeholder="Senha">
+      </div>
+      <div class="campo" id="bambuCodigoWrap" style="display:none">
+        <label for="bambuCodigo">Código que chegou no email</label>
+        <input type="text" id="bambuCodigo" inputmode="numeric" autocomplete="one-time-code" placeholder="Ex.: 123456">
+      </div>
+      <button class="btn btn-vermelho" id="bambuConectar" type="button">Conectar conta Bambu</button>
+      <details style="margin-top:14px">
+        <summary style="font-weight:700; cursor:pointer">Não conseguiu? Colar o token de acesso</summary>
+        <div class="campo" style="margin-top:10px">
+          <label for="bambuToken">Token de acesso da Bambu</label>
+          <input type="text" id="bambuToken" autocomplete="off" placeholder="Cole o token aqui">
+        </div>
+        <button class="btn btn-claro" id="bambuConectarToken" type="button">Conectar com token</button>
+      </details>
+      <p class="aviso" id="bambuAviso"></p>
+    </section>
+    <section class="card" id="bambuContaCard" style="display:none">
+      <div class="hist-topo"><h2>Impressoras</h2>
+        <button class="link-btn" type="button" id="bambuAtualizar">Atualizar agora</button></div>
+      <p class="aviso" style="display:block" id="bambuContaInfo"></p>
+      <div id="impressorasLista"></div>
+      <button class="btn btn-claro" id="bambuDesconectar" type="button">Desconectar conta Bambu</button>
+      <p class="aviso" id="bambuAviso2"></p>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Impressões concluídas</h2></div>
+      <div id="impressoesHistorico"></div>
     </section>
   </section>
 
@@ -864,6 +943,7 @@
   <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
   <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesTab" style="display:none"></span></button>
   <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosTab" style="display:none"></span></button>
+  <button type="button" data-aba="impressoras"><span class="ico">🖨️</span>Impressoras</button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
   <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
 </nav>
@@ -1917,7 +1997,7 @@
       $("contaOverlay").classList.remove("aberto");
     }
     mostrarLogin(!usuarioAtual && !!sb);
-    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); }
+    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); }
     else { filamentos = []; lancamentos = []; renderEstoque(); renderCaixa(); renderInicio(); }
   }
   function erroLogin(msg){
@@ -2118,7 +2198,7 @@
 
   // ---------- navegação por abas ----------
   var NOMES_ABAS = { inicio:"Início", calcular:"Calculadora",
-    orcamentos:"Orçamentos", pedidos:"Pedidos", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
+    orcamentos:"Orçamentos", pedidos:"Pedidos", impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
   function mostrarAba(aba){
     document.querySelectorAll(".painel").forEach(function(p){
       p.classList.toggle("ativo", p.id === "painel-" + aba);
@@ -2128,6 +2208,9 @@
     });
     $("topbarSecao").textContent = NOMES_ABAS[aba] || "";
     window.scrollTo({ top: 0 });
+    if (aba === "impressoras" || aba === "pedidos" || aba === "inicio") {
+      if (typeof carregarImpressoras === "function") carregarImpressoras(false);
+    }
   }
   document.querySelectorAll("[data-aba]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-aba")); });
@@ -2402,6 +2485,285 @@
         item.prazoEntrega = valor || "";
         renderPedidos();
       }).catch(function(){ renderPedidos(); });
+  });
+
+  // ---------- impressoras (Bambu Cloud, somente leitura) ----------
+  var bambuEstado = null; // { conectado, email, tokenExpiraEm, impressoras: [] }
+  var bambuCarregando = false;
+  var bambuTimer = null;
+  var ROTULOS_IMPRESSORA = { imprimindo:"Imprimindo", pausada:"Pausada",
+    concluida:"Concluída", falhou:"Falhou", pronta:"Pronta",
+    preparando:"Preparando", offline:"Offline" };
+
+  function avisoBambu(id, texto, ok){
+    var el = $(id);
+    if (!el) return;
+    el.textContent = texto || "";
+    el.style.display = texto ? "block" : "none";
+    el.style.color = ok ? "#1faa55" : "";
+  }
+  function chamarBambu(corpo){
+    if (!sb) return Promise.reject(new Error("Banco não carregou. Atualize a página."));
+    return sb.auth.getSession().then(function(res){
+      var sessao = res.data && res.data.session;
+      if (!sessao) throw new Error("Entre no aplicativo primeiro.");
+      return fetch("/api/bambu", {
+        method: "POST",
+        headers: { "Content-Type": "application/json",
+          Authorization: "Bearer " + sessao.access_token },
+        body: JSON.stringify(corpo)
+      });
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(dados){
+        if (!r.ok) throw new Error(dados.erro || ("Erro " + r.status));
+        return dados;
+      });
+    });
+  }
+  function tempoRestanteTxt(min){
+    if (min === null || min === undefined) return "—";
+    min = Math.round(min);
+    if (min < 60) return min + " min";
+    return Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0");
+  }
+  function horaTxt(iso){
+    if (!iso) return "—";
+    var d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
+  }
+  function dataHoraTxt(iso){
+    if (!iso) return "—";
+    var d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleString("pt-BR",
+      { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+  }
+  function htmlImpressora(imp, compacta){
+    var d = imp.dados || {};
+    var pct = (d.percentual === null || d.percentual === undefined) ? null
+      : Math.max(0, Math.min(100, d.percentual));
+    var imprimindo = imp.estado === "imprimindo" || imp.estado === "pausada" ||
+      imp.estado === "preparando";
+    var html = '<div class="imp-item"><div class="imp-topo"><div style="min-width:0">' +
+      '<div class="imp-nome">🖨️ ' + esc(imp.nome || "Impressora") + '</div>' +
+      '<div class="imp-modelo">' + esc(imp.modelo || "") + '</div></div>' +
+      '<span class="imp-estado ' + esc(imp.estado || "") + '">' +
+      (ROTULOS_IMPRESSORA[imp.estado] || imp.estado || "—") + '</span></div>';
+    if (d.arquivo) html += '<div class="imp-arquivo">' + esc(d.arquivo) + '</div>';
+    if (pct !== null && (imprimindo || imp.estado === "concluida")) {
+      html += '<div class="imp-barra"><div style="width:' + pct + '%"></div></div>' +
+        '<div style="font-weight:800">' + pct + '%' +
+        (d.camadaTotal ? ' · camada ' + (d.camadaAtual || 0) + " de " + d.camadaTotal : "") +
+        '</div>';
+    }
+    if (!compacta) {
+      var cel = function(rot, val){
+        return '<div><span class="rot">' + rot + '</span><b>' + val + '</b></div>';
+      };
+      html += '<div class="imp-grade">' +
+        cel("Tempo restante", imprimindo ? tempoRestanteTxt(d.restanteMin) : "—") +
+        cel("Termina às", imprimindo ? horaTxt(d.terminaEm) : "—") +
+        cel("Bico", d.bicoTemp != null ? Math.round(d.bicoTemp) + "°C" +
+          (d.bicoAlvo ? " / " + Math.round(d.bicoAlvo) + "°C" : "") : "—") +
+        cel("Mesa", d.mesaTemp != null ? Math.round(d.mesaTemp) + "°C" +
+          (d.mesaAlvo ? " / " + Math.round(d.mesaAlvo) + "°C" : "") : "—") +
+        cel("Velocidade", d.velocidadePct != null ? d.velocidadePct + "%" : "—") +
+        cel("Wi-Fi", d.wifi ? esc(d.wifi) : "—");
+      if (d.ventoinhas && (d.ventoinhas.peca != null || d.ventoinhas.auxiliar != null)) {
+        html += cel("Ventoinha da peça", (d.ventoinhas.peca || 0) + "%") +
+          cel("Ventoinha auxiliar", (d.ventoinhas.auxiliar || 0) + "%");
+      }
+      (d.filamentos || []).forEach(function(f){
+        html += cel("Filamento " + esc(f.origem || ""),
+          esc(f.tipo || "") + (f.restantePct != null && f.restantePct > 0
+            ? " · " + f.restantePct + "%" : ""));
+      });
+      html += '</div>';
+      if ((d.errosHms && d.errosHms.length) || d.erroImpressao) {
+        html += '<div class="imp-erro">⚠ A impressora avisou um problema' +
+          (d.errosHms && d.errosHms.length ? ": " + esc(d.errosHms.join(", ")) : "") +
+          '. Confira na tela dela ou no Bambu Handy.</div>';
+      }
+      // vinculo manual com pedido em producao
+      var pedidos = pedidosAprovados().filter(function(p){
+        var st = p.item.producaoStatus || "na_fila";
+        return st === "na_fila" || st === "imprimindo";
+      });
+      var vinculado = pedidosAprovados().filter(function(p){
+        return p.item.id === imp.pedidoId;
+      })[0];
+      html += '<div class="imp-vinculo">' +
+        '<select data-vinculo-imp="' + esc(imp.serial) + '">' +
+        '<option value="">Sem pedido vinculado</option>' +
+        pedidos.map(function(p){
+          return '<option value="' + p.item.id + '"' +
+            (imp.pedidoId === p.item.id ? " selected" : "") + '>' +
+            esc(p.item.nome) + (p.item.clienteNome ? " · " + esc(p.item.clienteNome) : "") +
+            '</option>';
+        }).join("") + '</select></div>';
+      if (vinculado) {
+        html += '<div class="imp-atualizado">Pedido vinculado: <b>' +
+          esc(vinculado.item.nome) + '</b>' +
+          (vinculado.item.clienteNome ? " · " + esc(vinculado.item.clienteNome) : "") + '</div>';
+      }
+      html += '<div class="imp-atualizado">Atualizado às ' + horaTxt(imp.atualizadoEm) +
+        ' · o estado renova sozinho a cada poucos minutos</div>';
+    }
+    return html + '</div>';
+  }
+  function renderImpressoras(){
+    var conectado = !!(bambuEstado && bambuEstado.conectado);
+    $("bambuConectarCard").style.display = conectado && !bambuEstado.tokenExpirado ? "none" : "";
+    $("bambuContaCard").style.display = conectado ? "" : "none";
+    if (bambuEstado && bambuEstado.tokenExpirado) {
+      avisoBambu("bambuAviso",
+        "A conexão com a Bambu venceu (dura cerca de 90 dias). Conecte de novo abaixo.");
+    }
+    var lista = (bambuEstado && bambuEstado.impressoras) || [];
+    if (conectado) {
+      $("bambuContaInfo").textContent =
+        (bambuEstado.email ? "Conta " + bambuEstado.email + " · " : "") +
+        lista.length + (lista.length === 1 ? " impressora" : " impressoras") +
+        (bambuEstado.tokenExpiraEm
+          ? " · conexão válida até " + dataHoraTxt(bambuEstado.tokenExpiraEm) : "");
+      $("impressorasLista").innerHTML = lista.length
+        ? lista.map(function(imp){ return htmlImpressora(imp, false); }).join("")
+        : '<p class="hist-vazio">Nenhuma impressora encontrada nessa conta ainda.</p>';
+    }
+    // selo + cartao do Inicio + faixa em Pedidos
+    var ativas = lista.filter(function(i){
+      return i.estado === "imprimindo" || i.estado === "pausada" || i.estado === "preparando";
+    });
+    ["seloImpressorasSide"].forEach(function(id){
+      var selo = $(id);
+      if (!selo) return;
+      selo.textContent = ativas.length;
+      selo.style.display = ativas.length ? "" : "none";
+    });
+    if (!conectado) {
+      $("resumoImpressoras").textContent = "—";
+      $("resumoImpressorasDetalhe").textContent = "conecte a conta Bambu";
+    } else if (ativas.length) {
+      var a = ativas[0], d = a.dados || {};
+      $("resumoImpressoras").textContent =
+        (d.percentual != null ? d.percentual + "%" : ROTULOS_IMPRESSORA[a.estado]);
+      $("resumoImpressorasDetalhe").textContent = a.nome +
+        (d.restanteMin != null ? " · faltam " + tempoRestanteTxt(d.restanteMin) : "");
+    } else {
+      $("resumoImpressoras").textContent = lista.length +
+        (lista.length === 1 ? " impressora" : " impressoras");
+      $("resumoImpressorasDetalhe").textContent = lista.length
+        ? lista.map(function(i){ return ROTULOS_IMPRESSORA[i.estado] || i.estado; }).join(", ")
+        : "nenhuma encontrada";
+    }
+    var faixa = $("pedidosImpressora");
+    if (faixa) {
+      faixa.innerHTML = ativas.length
+        ? '<div class="imp-faixa" data-ir-impressoras="1">' +
+          ativas.map(function(imp){ return htmlImpressora(imp, true); }).join("") +
+          '<div style="font-size:.8rem;color:#c9c9cf">Toque para ver detalhes nas Impressoras</div></div>'
+        : "";
+    }
+  }
+  function carregarHistoricoImpressoes(){
+    if (!sb || !usuarioAtual) return;
+    sb.from("impressoes_historico").select("*")
+      .order("fim", { ascending: false }).limit(20)
+      .then(function(res){
+        var el = $("impressoesHistorico");
+        if (!el || res.error) return;
+        var linhas = res.data || [];
+        el.innerHTML = linhas.length ? linhas.map(function(h){
+          var dur = h.duracao_seg ? tempoRestanteTxt(h.duracao_seg / 60) : "—";
+          return '<div class="cx-item"><div class="info">' +
+            '<div class="desc">' + (h.resultado === "falhou" ? "❌ " : "✅ ") +
+            esc(h.arquivo || "Impressão") + '</div>' +
+            '<div class="detalhe">' + esc(h.impressora_nome || "") + " · " +
+            dataHoraTxt(h.fim) + " · duração " + dur + '</div></div></div>';
+        }).join("")
+        : '<p class="hist-vazio">Nenhuma impressão concluída registrada ainda. ' +
+          'Quando uma impressão terminar com o aplicativo aberto, ela aparece aqui.</p>';
+      }).catch(function(){});
+  }
+  function carregarImpressoras(forcar){
+    if (!sb || !usuarioAtual || bambuCarregando) return;
+    bambuCarregando = true;
+    chamarBambu({ acao: "estado", forcar: !!forcar })
+      .then(function(dados){
+        bambuEstado = dados;
+        renderImpressoras();
+        carregarHistoricoImpressoes();
+      })
+      .catch(function(){ /* mantem o ultimo estado conhecido */ })
+      .finally(function(){ bambuCarregando = false; });
+  }
+  // atualiza sozinho enquanto o aplicativo estiver aberto e visivel
+  if (!bambuTimer) {
+    bambuTimer = setInterval(function(){
+      if (document.visibilityState === "visible") carregarImpressoras(false);
+    }, 60000);
+  }
+  function conectarBambu(corpo, btn){
+    btn.disabled = true;
+    avisoBambu("bambuAviso", "Conectando na Bambu…", true);
+    chamarBambu(Object.assign({ acao: "conectar" }, corpo))
+      .then(function(dados){
+        if (dados.etapa === "codigo") {
+          $("bambuCodigoWrap").style.display = "";
+          avisoBambu("bambuAviso",
+            "A Bambu mandou um código para o seu email. Digite o código e toque em conectar de novo.", true);
+          $("bambuCodigo").focus();
+          return;
+        }
+        $("bambuSenha").value = "";
+        $("bambuCodigo").value = "";
+        $("bambuToken").value = "";
+        avisoBambu("bambuAviso", "Conta conectada! Buscando as impressoras…", true);
+        carregarImpressoras(true);
+      })
+      .catch(function(err){ avisoBambu("bambuAviso", err.message); })
+      .finally(function(){ btn.disabled = false; });
+  }
+  $("bambuConectar").addEventListener("click", function(){
+    conectarBambu({
+      email: $("bambuEmail").value.trim(),
+      senha: $("bambuSenha").value,
+      codigo: $("bambuCodigo").value.trim()
+    }, this);
+  });
+  $("bambuConectarToken").addEventListener("click", function(){
+    conectarBambu({ token: $("bambuToken").value.trim(),
+      email: $("bambuEmail").value.trim() }, this);
+  });
+  $("bambuAtualizar").addEventListener("click", function(){
+    avisoBambu("bambuAviso2", "Atualizando…", true);
+    carregarImpressoras(true);
+    setTimeout(function(){ avisoBambu("bambuAviso2", ""); }, 4000);
+  });
+  $("bambuDesconectar").addEventListener("click", function(){
+    if (!window.confirm("Desconectar a conta Bambu do aplicativo?")) return;
+    sb.from("bambu_conta").delete().eq("id", 1).then(function(){
+      return sb.from("impressoras_estado").delete().neq("serial", "");
+    }).then(function(){
+      bambuEstado = { conectado: false, impressoras: [] };
+      renderImpressoras();
+    }).catch(function(err){ avisoBambu("bambuAviso2", err.message); });
+  });
+  $("impressorasLista").addEventListener("change", function(e){
+    var sel = e.target.closest("[data-vinculo-imp]");
+    if (!sel) return;
+    var serial = sel.getAttribute("data-vinculo-imp");
+    sb.from("impressoras_estado")
+      .update({ pedido_id: sel.value || null }).eq("serial", serial)
+      .then(function(res){
+        if (res.error) { window.alert("Não consegui vincular o pedido."); return; }
+        (bambuEstado.impressoras || []).forEach(function(imp){
+          if (imp.serial === serial) imp.pedidoId = sel.value || null;
+        });
+        renderImpressoras();
+      }).catch(function(){ window.alert("Não consegui vincular o pedido."); });
+  });
+  document.addEventListener("click", function(e){
+    if (e.target.closest("[data-ir-impressoras]")) mostrarAba("impressoras");
   });
 
   // ---------- início (painel) ----------

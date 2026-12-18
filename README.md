@@ -154,3 +154,32 @@ a tabela `login_usuarios` guarda o mapa usuário → e-mail atual, consultado
 no login pela função `email_do_usuario` e atualizado pela
 `sincronizar_login` a cada sessão. A tabela `profiles` tem o campo `papel`
 (`admin`/`funcionario`) já preparado para futuros usuários funcionários.
+
+## Impressoras (Bambu Cloud, somente leitura)
+
+A aba **Impressoras** acompanha as impressoras da conta Bambu Lab pela
+nuvem, sem precisar do Bambu Handy: estado (imprimindo/pausada/pronta/
+erro/offline), arquivo atual, %, camada, tempo restante, hora prevista de
+término, temperaturas do bico e da mesa, velocidade, ventoinhas, filamento
+carregado, Wi-Fi e erros HMS. Funciona com várias impressoras na mesma
+conta. Um resumo aparece no **Início** e a impressão atual no topo de
+**Pedidos**, onde dá para vincular manualmente a impressora a um pedido em
+produção. Quando uma impressão termina com o aplicativo aberto, ela é
+registrada em **Impressões concluídas** (arquivo, duração, resultado) —
+por enquanto só registro, sem desconto automático de estoque.
+
+Como conectar: na aba Impressoras, informe o email e a senha da conta
+Bambu; a Bambu manda um código para o email, digite o código e toque em
+conectar de novo. Se o login for barrado, há a opção de colar o token de
+acesso. A senha nunca é guardada; só o token fica no banco (tabela
+`bambu_conta`, RLS só para usuário autenticado), válido por cerca de
+90 dias — depois é só conectar de novo. Botão **Desconectar** apaga o
+token e os estados salvos.
+
+Limites honestos: é **somente leitura** (a Bambu permite terceiros lerem o
+estado; comandar/pausar continua só nos aplicativos dela). A câmera não
+vem pela nuvem. Para não cair na regra da Bambu contra abrir/fechar
+conexão toda hora (ban de 24h a 7 dias), o estado fica em cache no banco
+e renova no máximo a cada 3 minutos enquanto o aplicativo está aberto —
+não é tempo real de segundo em segundo, e com o aplicativo fechado nada é
+consultado (o histórico só registra o que foi visto com ele aberto).
