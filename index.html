@@ -537,8 +537,7 @@
       <div class="exato" id="precoPrincipalExato"></div>
     </div>
     <div class="botoes">
-      <button class="btn btn-preto" id="copiar" type="button">Copiar resumo</button>
-      <button class="btn btn-claro" id="salvarHistorico" type="button">Salvar no histórico</button>
+      <button class="btn btn-preto" id="salvarHistorico" type="button">Gerar orçamento</button>
     </div>
   </section>
 
@@ -587,8 +586,7 @@
       </div>
     </div>
     <div class="botoes">
-      <button class="btn btn-verde" id="orcamentoWhats" type="button">Orçamento no WhatsApp</button>
-      <button class="btn btn-claro" id="copiarOrcamento" type="button">Copiar orçamento</button>
+      <button class="btn btn-verde" id="orcamentoWhats" type="button">Enviar no WhatsApp</button>
     </div>
   </section>
 
@@ -1013,36 +1011,6 @@
     calcular();
   });
 
-  $("copiar").addEventListener("click", function(){
-    var r = calcular();
-    var linhas = [];
-    if (modeloAtual && modeloAtual.title) linhas.push(modeloAtual.title);
-    linhas.push("Tempo: " + r.tg.horas.toLocaleString("pt-BR",{maximumFractionDigits:2}) +
-                " h · Filamento: " + r.tg.gramas + " g");
-    linhas.push("Custo: " + brl(r.custo) +
-                " (filamento " + brl(r.filamento) +
-                ", energia " + brl(r.energia) +
-                ", desgaste " + brl(r.depreciacao) +
-                ", falha " + brl(r.falha) +
-                ", embalagem " + brl(r.embalagem) + ")");
-    linhas.push("Preço padrão: " + brl(arredonda99(r.padrao)));
-    linhas.push("Preço personalizado: " + brl(arredonda99(r.personalizado)));
-    linhas.push("Preço de venda (margem de " + r.margem + "%): " + brl(r.venda) +
-      (r.qtd > 1 ? " · kit com " + r.qtd + " peças: " + brl(r.kit) : ""));
-    var texto = linhas.join("\n");
-    var btn = $("copiar");
-    function feito(){
-      btn.textContent = "Resumo copiado!";
-      setTimeout(function(){ btn.textContent = "Copiar resumo"; }, 2000);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(texto).then(feito).catch(function(){
-        window.prompt("Copie o resumo:", texto);
-      });
-    } else {
-      window.prompt("Copie o resumo:", texto);
-    }
-  });
 
 
   // ---------- preferências ----------
@@ -1234,7 +1202,7 @@
     }
     var btn = $("salvarHistorico");
     btn.textContent = "Salvo no histórico!";
-    setTimeout(function(){ btn.textContent = "Salvar no histórico"; }, 2000);
+    setTimeout(function(){ btn.textContent = "Gerar orçamento"; }, 2000);
   }
   function carregarDoHistorico(item){
     $("nomeProduto").value = item.nome || "";
@@ -1731,21 +1699,6 @@
   }
   $("orcamentoWhats").addEventListener("click", function(){
     window.open("https://wa.me/?text=" + encodeURIComponent(mensagemOrcamento()), "_blank");
-  });
-  $("copiarOrcamento").addEventListener("click", function(){
-    var texto = mensagemOrcamento();
-    var btn = $("copiarOrcamento");
-    function feito(){
-      btn.textContent = "Orçamento copiado!";
-      setTimeout(function(){ btn.textContent = "Copiar orçamento"; }, 2000);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(texto).then(feito).catch(function(){
-        window.prompt("Copie o orçamento:", texto);
-      });
-    } else {
-      window.prompt("Copie o orçamento:", texto);
-    }
   });
 
   ["horas","minutos","gramas","precoRolo","pesoRolo","tarifa",
