@@ -488,6 +488,67 @@
   .conta-secao .btn{width:100%; margin-top:0;}
   .conta-sair{width:100%; margin-top:20px;}
 
+
+  /* ===== catalogo de produtos ===== */
+  textarea{width:100%; padding:12px 14px; border:1.5px solid var(--borda); border-radius:12px;
+    font-size:1rem; background:var(--cinza); color:var(--texto); outline:none;
+    font-family:inherit; resize:vertical; min-height:76px;}
+  textarea:focus{border-color:var(--vermelho); background:#fff;}
+  .cat-busca{display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:14px;}
+  .cat-busca .linha{display:flex; gap:10px;}
+  .cat-busca .linha select{flex:1; min-width:0;}
+  .cat-grade{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .cat-item{background:#fff; border:1.5px solid var(--borda); border-radius:16px;
+    overflow:hidden; display:flex; flex-direction:column; min-width:0;}
+  .cat-item.inativo{opacity:.62;}
+  .cat-item.inativo .cat-foto img{filter:grayscale(1);}
+  .cat-foto{position:relative; aspect-ratio:1/1; background:var(--cinza);
+    display:flex; align-items:center; justify-content:center; color:var(--muted);
+    font-size:.8rem; font-weight:700; text-align:center; padding:10px;}
+  .cat-foto img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+  .cat-selo{position:absolute; top:8px; left:8px; z-index:2; background:var(--preto);
+    color:#fff; font-size:.66rem; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; border-radius:7px; padding:3px 8px;}
+  .cat-selo.inativo{background:var(--vermelho);}
+  .cat-corpo{padding:12px; display:flex; flex-direction:column; gap:4px; flex:1;}
+  .cat-nome{font-weight:800; line-height:1.3; font-size:.95rem;}
+  .cat-preco{font-weight:900; color:var(--vermelho-escuro); font-size:1.12rem;
+    font-variant-numeric:tabular-nums;}
+  .cat-desc{font-size:.82rem; color:var(--muted); line-height:1.45; flex:1;}
+  .cat-acoes{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px;}
+  .cat-acoes button{flex:1 1 42%; border:1.5px solid var(--borda); background:#fff;
+    border-radius:10px; padding:9px 4px; font-weight:700; font-size:.82rem;
+    cursor:pointer; color:var(--texto); font-family:inherit;}
+  .cat-acoes button.whats{flex:1 1 100%; background:#1faa55; border-color:#1faa55; color:#fff;}
+  .cat-acoes button.excluir{color:var(--vermelho-escuro); background:#fdeef1; border-color:#f6c6d0;}
+  .cat-previa{display:none; margin-top:10px; border:1.5px solid var(--borda);
+    border-radius:12px; overflow:hidden; max-width:220px;}
+  .cat-previa img{display:block; width:100%; aspect-ratio:1/1; object-fit:cover;}
+  .cat-ativo-linha{display:flex; align-items:center; gap:10px; font-weight:700;
+    font-size:.95rem; color:var(--texto); cursor:pointer;}
+  .cat-ativo-linha input{width:22px; height:22px; accent-color:var(--vermelho); flex:none;}
+  @media (min-width:900px){ .cat-grade{grid-template-columns:repeat(3,1fr);} }
+
+  /* ===== menu "Mais" (celular) ===== */
+  .tabbar button{font-size:.68rem;}
+  .mais-overlay{display:none; position:fixed; inset:0; z-index:60;
+    background:rgba(17,17,19,.55); align-items:flex-end; justify-content:center;}
+  .mais-overlay.aberto{display:flex;}
+  .mais-caixa{background:#fff; width:100%; max-width:560px; border-radius:20px 20px 0 0;
+    padding:18px 16px calc(16px + env(safe-area-inset-bottom));}
+  .mais-topo{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .mais-topo h2{font-size:1.05rem;}
+  .mais-fechar{border:none; background:var(--cinza); width:36px; height:36px;
+    border-radius:10px; font-size:1.05rem; font-weight:800; cursor:pointer; color:var(--muted);}
+  .mais-grade{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .mais-grade button{display:flex; align-items:center; gap:11px; text-align:left;
+    border:1.5px solid var(--borda); background:var(--cinza); border-radius:14px;
+    padding:15px 14px; font-weight:800; font-size:.98rem; color:var(--texto);
+    cursor:pointer; font-family:inherit;}
+  .mais-grade button .ico{font-size:1.3rem; display:inline-flex;}
+  .mais-grade button.ativo{background:var(--vermelho); border-color:var(--vermelho); color:#fff;}
+  @media (min-width:900px){ .mais-overlay{display:none !important;} }
+
   @media (min-width:900px){
     .sidebar{background:linear-gradient(180deg,#111113 55%,#240810);}
     .sidebar .logo-linha{gap:13px; padding-bottom:20px; margin-bottom:22px;
@@ -508,6 +569,7 @@
       <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
       <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesSide" style="display:none"></span></button>
       <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosSide" style="display:none"></span></button>
+      <button type="button" data-aba="catalogo"><span class="ico">🛍️</span>Catálogo</button>
       <button type="button" data-aba="impressoras"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4h15v16.5"/><path d="M4.5 9.5h5.2M14.3 9.5h5.2"/><rect x="9.7" y="7.3" width="4.6" height="4.4" rx="1"/><path d="M10.9 11.7h2.2L12 13.9z"/><path d="M12 14.7v1"/><path d="M8.4 20.5l.8-3.7h5.6l.8 3.7"/><path d="M8.85 18.4h6.3"/><path d="M2.8 20.5h18.4"/></svg></span>Impressoras<span class="selo" id="seloImpressorasSide" style="display:none"></span></button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
@@ -552,6 +614,9 @@
       <div class="mini mini-clicavel" data-ir="pedidos" role="button" tabindex="0"><div class="rotulo">A receber</div>
         <div class="valor" id="resumoReceber" style="color:var(--vermelho-escuro)">—</div>
         <div class="detalhe" id="resumoReceberDetalhe"></div></div>
+      <div class="mini mini-clicavel" data-ir="catalogo" role="button" tabindex="0"><div class="rotulo">Catálogo</div>
+        <div class="valor" id="resumoCatalogo">—</div>
+        <div class="detalhe" id="resumoCatalogoDetalhe">produtos à venda</div></div>
     </div>
     <div class="grade-desktop">
       <section class="card">
@@ -950,6 +1015,66 @@
     </section>
   </section>
 
+  <section class="painel" id="painel-catalogo">
+    <section class="card">
+      <div class="hist-topo">
+        <h2>Catálogo de produtos</h2>
+        <button class="link-btn" type="button" id="novoProduto">+ Cadastrar produto</button>
+      </div>
+      <p class="hist-vazio" id="catalogoResumo" style="margin-bottom:14px"></p>
+      <div class="cat-busca">
+        <input type="text" id="buscaCatalogo" placeholder="Buscar produto pelo nome..." autocomplete="off">
+        <div class="linha">
+          <select id="filtroCategoriaCatalogo" aria-label="Filtrar por categoria">
+            <option value="">Todas as categorias</option>
+          </select>
+          <select id="filtroStatusCatalogo" aria-label="Filtrar por situação">
+            <option value="todos">Ativos e inativos</option>
+            <option value="ativos">Só ativos</option>
+            <option value="inativos">Só inativos</option>
+          </select>
+        </div>
+      </div>
+      <div id="catalogoLista"></div>
+      <div class="form-estoque" id="formProduto">
+        <div class="campo">
+          <label for="catNome">Nome do produto</label>
+          <input type="text" id="catNome" placeholder="Ex.: Decoração Feliz Natal" autocomplete="off">
+        </div>
+        <div class="row">
+          <div class="campo">
+            <label for="catPreco">Preço (R$)</label>
+            <input type="text" id="catPreco" placeholder="Ex.: 21,99" autocomplete="off" inputmode="decimal">
+          </div>
+          <div class="campo">
+            <label for="catCategoria">Categoria</label>
+            <input type="text" id="catCategoria" placeholder="Ex.: Natal" autocomplete="off" list="catCategorias">
+            <datalist id="catCategorias"></datalist>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="catFoto">Foto (link da imagem, opcional)</label>
+          <input type="url" id="catFoto" placeholder="https://.../foto.jpg" autocomplete="off" inputmode="url">
+          <div class="cat-previa" id="catFotoPrevia"><img id="catFotoPreviaImg" alt="Prévia da foto do produto"></div>
+        </div>
+        <div class="campo">
+          <label for="catDescricao">Descrição (opcional)</label>
+          <textarea id="catDescricao" placeholder="Ex.: Letreiro decorativo para mesa, prateleira ou entrada."></textarea>
+        </div>
+        <div class="campo">
+          <label class="cat-ativo-linha" for="catAtivo">
+            <input type="checkbox" id="catAtivo" checked> Produto ativo (à venda)
+          </label>
+        </div>
+        <div class="botoes">
+          <button class="btn btn-vermelho" id="salvarProduto" type="button" style="margin-top:0">Salvar produto</button>
+          <button class="btn btn-claro" id="cancelarProduto" type="button">Cancelar</button>
+        </div>
+        <p class="aviso" id="catalogoAviso"></p>
+      </div>
+    </section>
+  </section>
+
   <div class="login-overlay" id="loginOverlay">
     <div class="login-caixa">
       <div class="login-marca"><span class="logo-simbolo " aria-hidden="true"><svg viewBox="0 0 100 96.07" xmlns="http://www.w3.org/2000/svg"><path d="M50.52 0.00 L0.21 24.84 L50.10 51.14 L99.79 25.05 L50.52 0.00 Z M50.72 10.35 L79.50 25.26 L79.50 26.29 L51.14 41.82 L49.69 42.03 L20.91 26.50 L20.70 25.26 L50.72 10.35 Z M11.80 79.09 L11.59 47.00 L12.84 46.79 L33.95 58.80 L35.82 60.46 L37.47 63.77 L36.85 67.91 L35.82 68.74 L34.16 68.74 L15.32 58.80 L15.32 69.15 L34.78 79.71 L39.54 79.92 L43.69 77.85 L46.58 73.71 L47.83 68.74 L47.20 61.08 L44.31 55.28 L38.30 50.10 L0.00 29.19 L0.00 72.26 L11.80 79.09 Z M59.63 51.97 L55.90 55.90 L54.04 59.42 L52.59 65.42 L52.59 96.07 L63.15 89.86 L63.15 65.01 L64.60 60.46 L67.91 57.56 L87.78 46.58 L88.82 46.79 L88.82 56.11 L67.49 67.70 L67.29 78.05 L87.37 67.08 L88.41 67.08 L88.82 68.32 L88.61 79.30 L100.00 72.67 L100.00 29.19 L65.63 48.03 L59.63 51.97 Z" fill="#111113" fill-rule="evenodd"/><path d="M71.01 25.67 L50.10 14.70 L28.99 25.88 L37.06 30.64 L50.52 36.85 L71.01 25.67 Z" fill="#d90429" fill-rule="evenodd"/></svg></span><div class="marca-nome">Print <span class="art">Art</span><span class="ponto">.</span></div></div>
@@ -1050,10 +1175,20 @@
   <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
   <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesTab" style="display:none"></span></button>
   <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosTab" style="display:none"></span></button>
-  <button type="button" data-aba="impressoras"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4h15v16.5"/><path d="M4.5 9.5h5.2M14.3 9.5h5.2"/><rect x="9.7" y="7.3" width="4.6" height="4.4" rx="1"/><path d="M10.9 11.7h2.2L12 13.9z"/><path d="M12 14.7v1"/><path d="M8.4 20.5l.8-3.7h5.6l.8 3.7"/><path d="M8.85 18.4h6.3"/><path d="M2.8 20.5h18.4"/></svg></span>Impressoras</button>
-  <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
-  <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
+  <button type="button" id="abrirMais" aria-haspopup="true"><span class="ico">•••</span>Mais</button>
 </nav>
+<div class="mais-overlay" id="maisOverlay" role="dialog" aria-modal="true" aria-label="Mais opções">
+  <div class="mais-caixa">
+    <div class="mais-topo"><h2>Mais opções</h2>
+      <button type="button" class="mais-fechar" id="fecharMais" aria-label="Fechar">✕</button></div>
+    <div class="mais-grade">
+      <button type="button" data-aba="catalogo"><span class="ico">🛍️</span>Catálogo</button>
+      <button type="button" data-aba="impressoras"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4h15v16.5"/><path d="M4.5 9.5h5.2M14.3 9.5h5.2"/><rect x="9.7" y="7.3" width="4.6" height="4.4" rx="1"/><path d="M10.9 11.7h2.2L12 13.9z"/><path d="M12 14.7v1"/><path d="M8.4 20.5l.8-3.7h5.6l.8 3.7"/><path d="M8.85 18.4h6.3"/><path d="M2.8 20.5h18.4"/></svg></span>Impressoras</button>
+      <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
+      <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2112,8 +2247,9 @@
       $("contaOverlay").classList.remove("aberto");
     }
     mostrarLogin(!usuarioAtual && !!sb);
-    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); }
-    else { filamentos = []; lancamentos = []; renderEstoque(); renderCaixa(); renderInicio();
+    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); if (typeof carregarCatalogo === "function") carregarCatalogo(); }
+    else { filamentos = []; lancamentos = []; if (typeof limparCatalogo === "function") limparCatalogo();
+      renderEstoque(); renderCaixa(); renderInicio();
       if (typeof carregarRelatorio === "function") carregarRelatorio(); }
   }
   function erroLogin(msg){
@@ -2315,7 +2451,9 @@
 
   // ---------- navegação por abas ----------
   var NOMES_ABAS = { inicio:"Início", calcular:"Calculadora",
-    orcamentos:"Orçamentos", pedidos:"Pedidos", impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
+    orcamentos:"Orçamentos", pedidos:"Pedidos", catalogo:"Catálogo",
+    impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
+  var ABAS_MAIS = ["catalogo", "impressoras", "estoque", "caixa"];
   function mostrarAba(aba){
     document.querySelectorAll(".painel").forEach(function(p){
       p.classList.toggle("ativo", p.id === "painel-" + aba);
@@ -2324,17 +2462,32 @@
       b.classList.toggle("ativo", b.getAttribute("data-aba") === aba);
     });
     $("topbarSecao").textContent = NOMES_ABAS[aba] || "";
+    var btnMais = $("abrirMais");
+    if (btnMais) btnMais.classList.toggle("ativo", ABAS_MAIS.indexOf(aba) >= 0);
+    var maisOv = $("maisOverlay");
+    if (maisOv) maisOv.classList.remove("aberto");
     window.scrollTo({ top: 0 });
     if (aba === "impressoras" || aba === "pedidos" || aba === "inicio") {
       if (typeof carregarImpressoras === "function") carregarImpressoras(false);
     }
     if (aba === "caixa" && typeof carregarRelatorio === "function") carregarRelatorio();
+    if (aba === "catalogo" && typeof carregarCatalogo === "function") carregarCatalogo();
   }
   document.querySelectorAll("[data-aba]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-aba")); });
   });
   document.querySelectorAll("[data-ir]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-ir")); });
+  });
+  // menu "Mais" do celular (Catálogo, Impressoras, Estoque e Caixa)
+  $("abrirMais").addEventListener("click", function(){
+    $("maisOverlay").classList.add("aberto");
+  });
+  $("fecharMais").addEventListener("click", function(){
+    $("maisOverlay").classList.remove("aberto");
+  });
+  $("maisOverlay").addEventListener("click", function(e){
+    if (e.target === $("maisOverlay")) $("maisOverlay").classList.remove("aberto");
   });
 
   // ---------- caixa ----------
@@ -3272,6 +3425,238 @@
     if (e.target.closest("[data-ir-impressoras]")) mostrarAba("impressoras");
   });
 
+
+  // ---------- catálogo de produtos ----------
+  var produtosCatalogo = [];
+  var editandoProduto = null;
+  var catalogoCarregado = false;
+  function limparCatalogo(){
+    produtosCatalogo = [];
+    catalogoCarregado = false;
+    editandoProduto = null;
+    renderCatalogo();
+  }
+  function carregarCatalogo(){
+    if (!sb || !usuarioAtual) { renderCatalogo(); return; }
+    sb.from("catalogo_produtos").select("*")
+      .order("categoria", { ascending: true })
+      .order("nome", { ascending: true })
+      .then(function(res){
+        if (!res.error) { produtosCatalogo = res.data || []; catalogoCarregado = true; }
+        renderCatalogo();
+      }).catch(function(){ renderCatalogo(); });
+  }
+  function categoriasCatalogo(){
+    var vistas = {}, lista = [];
+    produtosCatalogo.forEach(function(p){
+      var c = (p.categoria || "Geral").trim() || "Geral";
+      if (!vistas[c.toLowerCase()]) { vistas[c.toLowerCase()] = true; lista.push(c); }
+    });
+    return lista.sort(function(a, b){ return a.localeCompare(b, "pt-BR"); });
+  }
+  function renderCatalogo(){
+    var lista = $("catalogoLista");
+    if (!lista) return;
+    // resumo no Início e no topo do catálogo
+    var ativos = produtosCatalogo.filter(function(p){ return p.ativo; }).length;
+    var resumoIni = $("resumoCatalogo");
+    if (resumoIni) {
+      resumoIni.textContent = catalogoCarregado ? ativos : "—";
+      $("resumoCatalogoDetalhe").textContent = catalogoCarregado
+        ? (ativos === 1 ? "produto ativo à venda" : "produtos ativos à venda")
+        : "produtos à venda";
+    }
+    // filtro de categorias (mantém a escolha atual)
+    var selCat = $("filtroCategoriaCatalogo");
+    var catAtual = selCat.value;
+    selCat.innerHTML = '<option value="">Todas as categorias</option>' +
+      categoriasCatalogo().map(function(c){
+        return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+      }).join("");
+    selCat.value = catAtual;
+    $("catCategorias").innerHTML = categoriasCatalogo().map(function(c){
+      return '<option value="' + esc(c) + '"></option>';
+    }).join("");
+
+    if (!usuarioAtual) {
+      $("catalogoResumo").textContent = "";
+      lista.innerHTML = '<p class="hist-vazio">Entre com seu usuário para ver e cadastrar os produtos do catálogo.</p>';
+      return;
+    }
+    if (!catalogoCarregado) {
+      $("catalogoResumo").textContent = "";
+      lista.innerHTML = '<p class="hist-vazio">Carregando os produtos…</p>';
+      return;
+    }
+    $("catalogoResumo").textContent = produtosCatalogo.length
+      ? produtosCatalogo.length + (produtosCatalogo.length === 1 ? " produto cadastrado · " : " produtos cadastrados · ") +
+        ativos + (ativos === 1 ? " ativo" : " ativos")
+      : "";
+    if (!produtosCatalogo.length) {
+      lista.innerHTML = '<p class="hist-vazio">Nenhum produto cadastrado ainda. Toque em "+ Cadastrar produto" para montar o catálogo da Print Art.</p>';
+      return;
+    }
+    var busca = $("buscaCatalogo").value.trim().toLowerCase();
+    var filtroCat = selCat.value;
+    var filtroStatus = $("filtroStatusCatalogo").value;
+    var visiveis = produtosCatalogo.map(function(p, i){ return { p:p, i:i }; })
+      .filter(function(x){
+        if (busca && x.p.nome.toLowerCase().indexOf(busca) < 0) return false;
+        if (filtroCat && (x.p.categoria || "Geral") !== filtroCat) return false;
+        if (filtroStatus === "ativos" && !x.p.ativo) return false;
+        if (filtroStatus === "inativos" && x.p.ativo) return false;
+        return true;
+      });
+    if (!visiveis.length) {
+      lista.innerHTML = '<p class="hist-vazio">Nenhum produto encontrado com essa busca/filtro.</p>';
+      return;
+    }
+    lista.innerHTML = '<div class="cat-grade">' + visiveis.map(function(x){
+      var p = x.p;
+      var foto = p.foto_url
+        ? '<img src="' + esc(p.foto_url) + '" alt="' + esc(p.nome) + '" loading="lazy" onerror="this.remove()">'
+        : "";
+      return '<div class="cat-item' + (p.ativo ? "" : " inativo") + '">' +
+        '<div class="cat-foto"><span>Sem foto</span>' + foto +
+        '<span class="cat-selo' + (p.ativo ? "" : " inativo") + '">' +
+          esc(p.ativo ? (p.categoria || "Geral") : "Inativo") + "</span></div>" +
+        '<div class="cat-corpo">' +
+        '<div class="cat-nome">' + esc(p.nome) + "</div>" +
+        '<div class="cat-preco">' + brl(parseFloat(p.preco) || 0) + "</div>" +
+        (p.descricao ? '<div class="cat-desc">' + esc(p.descricao) + "</div>" : '<div class="cat-desc"></div>') +
+        '<div class="cat-acoes">' +
+        '<button type="button" class="whats" data-cat-whats="' + x.i + '">Enviar no WhatsApp</button>' +
+        '<button type="button" data-cat-editar="' + x.i + '">Editar</button>' +
+        '<button type="button" data-cat-ativo="' + x.i + '">' + (p.ativo ? "Desativar" : "Ativar") + "</button>" +
+        '<button type="button" class="excluir" data-cat-excluir="' + x.i + '">Excluir</button>' +
+        "</div></div></div>";
+    }).join("") + "</div>";
+  }
+  function avisoCatalogo(msg){
+    var a = $("catalogoAviso");
+    a.textContent = msg || "";
+    a.className = msg ? "aviso erro" : "aviso";
+  }
+  function previaFotoProduto(){
+    var url = $("catFoto").value.trim();
+    var caixa = $("catFotoPrevia");
+    if (/^https?:\/\//i.test(url)) {
+      $("catFotoPreviaImg").src = url;
+      caixa.style.display = "block";
+    } else {
+      caixa.style.display = "none";
+      $("catFotoPreviaImg").removeAttribute("src");
+    }
+  }
+  $("catFoto").addEventListener("input", previaFotoProduto);
+  $("catFotoPreviaImg").addEventListener("error", function(){
+    $("catFotoPrevia").style.display = "none";
+  });
+  function abrirFormProduto(p){
+    editandoProduto = p || null;
+    $("catNome").value = p ? p.nome : "";
+    $("catPreco").value = p ? String(p.preco).replace(".", ",") : "";
+    $("catCategoria").value = p ? (p.categoria || "") : "";
+    $("catFoto").value = p && p.foto_url ? p.foto_url : "";
+    $("catDescricao").value = p && p.descricao ? p.descricao : "";
+    $("catAtivo").checked = p ? !!p.ativo : true;
+    $("salvarProduto").textContent = p ? "Salvar alterações" : "Salvar produto";
+    avisoCatalogo("");
+    previaFotoProduto();
+    $("formProduto").classList.add("aberto");
+    $("formProduto").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("catNome").focus();
+  }
+  $("novoProduto").addEventListener("click", function(){
+    if (!usuarioAtual) { mostrarLogin(true); return; }
+    abrirFormProduto(null);
+  });
+  $("cancelarProduto").addEventListener("click", function(){
+    $("formProduto").classList.remove("aberto");
+    editandoProduto = null;
+  });
+  $("salvarProduto").addEventListener("click", function(){
+    if (!sb || !usuarioAtual) { avisoCatalogo("Entre com seu usuário para cadastrar."); return; }
+    var nome = $("catNome").value.trim();
+    if (!nome) { avisoCatalogo("Informe o nome do produto."); return; }
+    var precoTxt = String($("catPreco").value).trim().replace(/^R\$\s*/i, "");
+    // "21,99" e "1.234,56" (vírgula decimal) ou "21.99" (ponto decimal)
+    var preco = precoTxt.indexOf(",") >= 0
+      ? parseFloat(precoTxt.replace(/\./g, "").replace(",", "."))
+      : parseFloat(precoTxt);
+    if (isNaN(preco) || preco < 0) { avisoCatalogo("Informe o preço, ex.: 21,99."); return; }
+    var foto = $("catFoto").value.trim();
+    if (foto && !/^https?:\/\//i.test(foto)) {
+      avisoCatalogo("O link da foto precisa começar com http:// ou https:// — ou deixe em branco.");
+      return;
+    }
+    var dados = {
+      nome: nome,
+      preco: Math.round(preco * 100) / 100,
+      categoria: $("catCategoria").value.trim() || "Geral",
+      foto_url: foto || null,
+      descricao: $("catDescricao").value.trim() || null,
+      ativo: $("catAtivo").checked,
+      atualizado_em: new Date().toISOString()
+    };
+    var btn = $("salvarProduto");
+    btn.disabled = true;
+    var op = editandoProduto
+      ? sb.from("catalogo_produtos").update(dados).eq("id", editandoProduto.id)
+      : sb.from("catalogo_produtos").insert(dados);
+    op.then(function(res){
+      btn.disabled = false;
+      if (res.error) {
+        avisoCatalogo(/duplicate|unique/i.test(res.error.message || "")
+          ? "Já existe um produto com esse nome no catálogo."
+          : "Não consegui salvar. Confira a internet e tente de novo.");
+        return;
+      }
+      $("formProduto").classList.remove("aberto");
+      editandoProduto = null;
+      carregarCatalogo();
+    }).catch(function(){ btn.disabled = false; avisoCatalogo("Não consegui salvar. Confira a internet."); });
+  });
+  ["buscaCatalogo", "filtroCategoriaCatalogo", "filtroStatusCatalogo"].forEach(function(id){
+    $(id).addEventListener("input", renderCatalogo);
+    $(id).addEventListener("change", renderCatalogo);
+  });
+  $("catalogoLista").addEventListener("click", function(e){
+    var bWhats = e.target.closest("[data-cat-whats]");
+    var bEditar = e.target.closest("[data-cat-editar]");
+    var bAtivo = e.target.closest("[data-cat-ativo]");
+    var bExcluir = e.target.closest("[data-cat-excluir]");
+    if (bWhats) {
+      var pw = produtosCatalogo[parseInt(bWhats.getAttribute("data-cat-whats"), 10)];
+      if (!pw) return;
+      var linhas = ["*" + pw.nome + "*", "Preço: " + brl(parseFloat(pw.preco) || 0)];
+      if (pw.descricao) linhas.push(pw.descricao);
+      if (pw.foto_url) linhas.push("Foto: " + pw.foto_url);
+      window.open("https://wa.me/?text=" + encodeURIComponent(linhas.join("\n")), "_blank");
+      return;
+    }
+    if (bEditar) {
+      abrirFormProduto(produtosCatalogo[parseInt(bEditar.getAttribute("data-cat-editar"), 10)]);
+      return;
+    }
+    if (bAtivo) {
+      var pa = produtosCatalogo[parseInt(bAtivo.getAttribute("data-cat-ativo"), 10)];
+      if (!pa || !sb) return;
+      sb.from("catalogo_produtos")
+        .update({ ativo: !pa.ativo, atualizado_em: new Date().toISOString() })
+        .eq("id", pa.id)
+        .then(function(){ carregarCatalogo(); }).catch(function(){});
+      return;
+    }
+    if (bExcluir) {
+      var pe = produtosCatalogo[parseInt(bExcluir.getAttribute("data-cat-excluir"), 10)];
+      if (pe && window.confirm("Excluir \"" + pe.nome + "\" do catálogo?")) {
+        sb.from("catalogo_produtos").delete().eq("id", pe.id)
+          .then(function(){ carregarCatalogo(); }).catch(function(){});
+      }
+    }
+  });
+
   // ---------- início (painel) ----------
   function renderInicio(){
     var hist = lerHistorico();
@@ -3329,6 +3714,7 @@
   }
   $("cxData").value = new Date().toISOString().slice(0, 10);
   carregarPrefs();
+  renderCatalogo();
   renderEstoque();
   renderCaixa();
   renderHistorico();

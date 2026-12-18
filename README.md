@@ -209,3 +209,22 @@ lucro fica um pouco menor que o real.
 As datas de aprovação e de entrega passaram a ser gravadas no orçamento
 (colunas `aprovado_em` e `entregue_em`); pedidos antigos sem essas datas
 contam pela data em que o orçamento foi criado.
+
+## Catálogo de produtos
+
+A aba **Catálogo** guarda os produtos à venda da Print Art (tabela
+`catalogo_produtos` no Supabase, só para quem está logado): nome, foto por
+link de imagem (com prévia ao cadastrar), preço, categoria, descrição e
+ativo/inativo. Dá para cadastrar, editar, excluir (com confirmação),
+ativar/desativar, buscar pelo nome e filtrar por categoria e por
+ativo/inativo. Cada produto tem o botão **Enviar no WhatsApp**, que abre o
+WhatsApp com nome, preço, descrição e link da foto prontos para enviar ao
+cliente. Os 16 itens de Natal do catálogo da Meta já vieram importados,
+ativos, na categoria Natal (os sem foto pública ficaram sem foto, para
+completar depois em Editar).
+
+Navegação: no computador todas as abas ficam na barra lateral. No celular,
+a barra de baixo mostra Início, Calculadora, Orçamentos e Pedidos (uso
+diário) e o botão **Mais**, que abre Catálogo, Impressoras, Estoque e
+Caixa — assim os botões ficam grandes e legíveis em vez de 8 abas
+apertadas. O Catálogo também abre pelo cartão "Catálogo" na tela Início.
