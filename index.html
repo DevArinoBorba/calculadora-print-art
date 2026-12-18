@@ -150,6 +150,14 @@
   .login-caixa h2 .art{color:var(--vermelho);}
   .login-caixa p{color:var(--muted); font-size:.9rem; line-height:1.5; margin-bottom:16px;}
   .login-caixa .campo{margin-bottom:12px;}
+  .senha-wrap{position:relative;}
+  .senha-wrap input{padding-right:48px;}
+  .olho-senha{position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    width:38px; height:38px; border:none; background:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; color:var(--muted);
+    border-radius:10px; padding:0;}
+  .olho-senha:hover,.olho-senha:focus-visible{color:var(--vermelho); background:rgba(217,4,41,.08); outline:none;}
+  .olho-senha svg{width:22px; height:22px; display:block;}
   footer{text-align:center; color:#9a9aa2; font-size:.82rem; padding:8px 0 4px;}
   footer b{color:#e8e8ec;}
   @media (max-width:420px){
@@ -632,7 +640,13 @@
       </div>
       <div class="campo">
         <label for="loginSenha">Senha</label>
-        <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha">
+        <div class="senha-wrap">
+          <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha">
+          <button type="button" class="olho-senha" id="olhoSenha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">
+            <svg id="iconeOlhoAberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="iconeOlhoFechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
       </div>
       <button class="btn btn-vermelho" id="entrar" type="button" style="margin-top:4px">Entrar</button>
       <p class="aviso" id="loginAviso"></p>
@@ -1481,6 +1495,17 @@
   });
   $("loginSenha").addEventListener("keydown", function(e){
     if (e.key === "Enter") $("entrar").click();
+  });
+  $("olhoSenha").addEventListener("click", function(){
+    var campo = $("loginSenha");
+    var mostrar = campo.type === "password";
+    campo.type = mostrar ? "text" : "password";
+    $("iconeOlhoAberto").style.display = mostrar ? "none" : "";
+    $("iconeOlhoFechado").style.display = mostrar ? "" : "none";
+    this.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+    this.setAttribute("aria-pressed", mostrar ? "true" : "false");
+    this.title = mostrar ? "Ocultar senha" : "Mostrar senha";
+    campo.focus();
   });
   $("usarSemLogin").addEventListener("click", function(){ mostrarLogin(false); });
   function sairDaConta(){
