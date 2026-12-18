@@ -99,3 +99,17 @@ funciona com o histórico local do aparelho (localStorage) como reserva.
 Tabelas: `orcamentos` (histórico), `lancamentos_caixa` (entradas/saídas, para o
 futuro controle de caixa), `configuracoes` e `profiles`. Todas com RLS: só
 usuário autenticado lê e escreve; acesso anônimo é negado.
+
+## Estoque de filamentos
+
+- Cadastre cada filamento comprado em **Estoque de filamentos** (material, cor,
+  marca, peso do rolo e preço pago). O preço pago é só registro: o custo da
+  calculadora continua fixo em R$ 100 por rolo — comprou em oferta, o lucro é seu.
+- Ao calcular, escolha o filamento no campo **Filamento do estoque** e salve
+  no histórico.
+- No histórico, toque em **Orçamento aprovado** para descontar os gramas
+  (gramas × quantidade) do filamento. Se aprovar por engano, **Estornar
+  aprovação** devolve os gramas.
+- Quando um filamento chega a 200 g ou menos, aparece um aviso no topo da
+  página para repor (destaque maior abaixo de 150 g).
+- **Ajustar peso** serve para corrigir o restante depois de pesar o rolo.

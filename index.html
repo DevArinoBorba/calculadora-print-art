@@ -154,6 +154,41 @@
     .params{grid-template-columns:1fr;}
     header h1{font-size:1.7rem;}
   }
+
+  select{width:100%; padding:12px 14px; border:1.5px solid var(--borda); border-radius:12px;
+    font-size:1rem; background:var(--cinza); color:var(--texto); outline:none;}
+  .alerta-estoque{display:none; background:#fff7e6; border:1.5px solid #f5c04e; color:#7a5200;
+    border-radius:14px; padding:14px 16px; margin-bottom:16px; font-size:.92rem; line-height:1.55;}
+  .alerta-estoque.critico{background:#fdeef1; border-color:#f6c6d0; color:var(--vermelho-escuro);}
+  .alerta-estoque b{display:block; margin-bottom:2px;}
+  .fil-item{background:var(--cinza); border:1.5px solid var(--borda); border-radius:14px;
+    padding:12px 14px; margin-bottom:10px;}
+  .fil-item.baixo{border-color:#f5c04e; background:#fffaf0;}
+  .fil-item.critico{border-color:#f6c6d0; background:#fff5f7;}
+  .fil-topo{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .fil-nome{font-weight:800;}
+  .fil-restante{font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .fil-detalhe{font-size:.8rem; color:var(--muted); margin-top:2px; line-height:1.45;}
+  .barra-nivel{height:10px; background:#e4e4e7; border-radius:6px; margin-top:10px; overflow:hidden;}
+  .barra-nivel div{height:100%; background:#1faa55; border-radius:6px;}
+  .fil-item.baixo .barra-nivel div{background:#f0a500;}
+  .fil-item.critico .barra-nivel div{background:var(--vermelho);}
+  .fil-acoes{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .fil-acoes button{flex:1; min-width:90px; border:1.5px solid var(--borda); background:#fff;
+    border-radius:10px; padding:9px 6px; font-weight:700; font-size:.85rem; cursor:pointer; color:var(--texto);}
+  .fil-acoes button.excluir{color:var(--vermelho-escuro); background:#fdeef1; border-color:#f6c6d0;}
+  .form-estoque{display:none; margin-top:14px;}
+  .form-estoque.aberto{display:block;}
+  .form-estoque .campo{margin-bottom:12px;}
+  .hist-acoes{display:flex; gap:8px; margin-top:8px;}
+  .btn-aprovar{flex:1; border:none; background:#1faa55; color:#fff; font-weight:800;
+    border-radius:10px; padding:10px 6px; cursor:pointer; font-size:.9rem;}
+  .btn-estornar{flex:1; border:1.5px solid #f6c6d0; background:#fdeef1; color:var(--vermelho-escuro);
+    font-weight:800; border-radius:10px; padding:10px 6px; cursor:pointer; font-size:.9rem;}
+  .selo-aprovado{display:inline-block; background:#1faa55; color:#fff; font-size:.7rem;
+    font-weight:800; border-radius:6px; padding:2px 7px; margin-left:6px; vertical-align:1px;}
+  .hist-bloco{margin-bottom:10px;}
+  .hist-bloco .hist-item{margin-bottom:0;}
 </style>
 </head>
 <body>
@@ -170,6 +205,8 @@
     <span id="usuarioEmail"></span>
     <button type="button" id="sair">Sair</button>
   </div>
+
+  <div class="alerta-estoque" id="alertaEstoque"></div>
 
   <section class="card">
     <h2>Link do MakerWorld</h2>
@@ -205,6 +242,12 @@
         <label for="gramas">Filamento (g)</label>
         <input type="number" id="gramas" min="0" step="0.1" value="56">
       </div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="filamentoSel">Filamento do estoque (para descontar ao aprovar)</label>
+      <select id="filamentoSel">
+        <option value="">Sem filamento / escolher depois</option>
+      </select>
     </div>
   </section>
 
@@ -341,6 +384,48 @@
     <div class="botoes">
       <button class="btn btn-verde" id="orcamentoWhats" type="button">Orçamento no WhatsApp</button>
       <button class="btn btn-claro" id="copiarOrcamento" type="button">Copiar orçamento</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hist-topo">
+      <h2>Estoque de filamentos</h2>
+      <button class="link-btn" type="button" id="novoFilamento">+ Cadastrar filamento</button>
+    </div>
+    <div id="estoqueLista"></div>
+    <div class="form-estoque" id="formFilamento">
+      <div class="row">
+        <div class="campo">
+          <label for="filMaterial">Material</label>
+          <select id="filMaterial">
+            <option>PLA</option><option>PETG</option><option>ABS</option>
+            <option>TPU</option><option>Outro</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filCor">Cor</label>
+          <input type="text" id="filCor" placeholder="Ex.: Vermelho" autocomplete="off">
+        </div>
+      </div>
+      <div class="row">
+        <div class="campo">
+          <label for="filMarca">Marca (opcional)</label>
+          <input type="text" id="filMarca" placeholder="Ex.: Voolt3D" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="filPeso">Peso do rolo (g)</label>
+          <input type="number" id="filPeso" min="1" step="50" value="1000">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="filPreco">Preço pago (R$) — só registro, o custo segue R$ 100/rolo</label>
+        <input type="number" id="filPreco" min="0" step="0.01" placeholder="Ex.: 74,90">
+      </div>
+      <div class="botoes">
+        <button class="btn btn-vermelho" id="salvarFilamento" type="button" style="margin-top:0">Salvar filamento</button>
+        <button class="btn btn-claro" id="cancelarFilamento" type="button">Cancelar</button>
+      </div>
+      <p class="aviso" id="estoqueAviso"></p>
     </div>
   </section>
 
@@ -691,7 +776,8 @@
       gramas: row.gramas, custo: row.custo,
       precoPadrao: d.precoPadrao, precoPersonalizado: d.precoPersonalizado,
       margem: row.margem, precoVenda: row.preco_venda,
-      qtd: row.quantidade || 1, data: row.criado_em
+      qtd: row.quantidade || 1, data: row.criado_em,
+      status: row.status || 'orcamento', filamentoId: row.filamento_id || null
     };
   }
   function carregarHistoricoBanco(){
@@ -722,14 +808,22 @@
       var foto = item.foto
         ? '<img src="' + esc(item.foto) + '" alt="">'
         : '<div class="sem-foto">PA</div>';
-      return '<div class="hist-item" data-i="' + i + '" role="button" tabindex="0">' + foto +
-        '<div class="info"><div class="nome">' + esc(item.nome) + '</div>' +
+      var aprovado = item.status === 'aprovado';
+      var consumo = Math.round((item.gramas || 0) * (item.qtd || 1) * 10) / 10;
+      var acao = item.id
+        ? '<div class="hist-acoes">' + (aprovado
+            ? '<button type="button" class="btn-estornar" data-estornar="' + i + '">Estornar aprovação (devolve ' + consumo + ' g)</button>'
+            : '<button type="button" class="btn-aprovar" data-aprovar="' + i + '">Orçamento aprovado — descontar ' + consumo + ' g do estoque</button>') + '</div>'
+        : '';
+      return '<div class="hist-bloco"><div class="hist-item" data-i="' + i + '" role="button" tabindex="0">' + foto +
+        '<div class="info"><div class="nome">' + esc(item.nome) +
+        (aprovado ? '<span class="selo-aprovado">APROVADO</span>' : '') + '</div>' +
         '<div class="detalhe">' + esc(item.tempoTxt || "") + " · " + item.gramas + " g" +
         (item.qtd > 1 ? " · " + item.qtd + " peças" : "") +
         "<br>" + dataTxt + '</div></div>' +
         '<div class="preco-hist">' + brl(item.precoVenda || 0) + '</div>' +
         '<button type="button" class="hist-excluir" data-excluir="' + i +
-        '" aria-label="Excluir do histórico">×</button></div>';
+        '" aria-label="Excluir do histórico">×</button></div>' + acao + '</div>';
     }).join("");
   }
   function salvarNoHistorico(){
@@ -750,6 +844,8 @@
       margem: r.margem,
       precoVenda: r.venda,
       qtd: r.qtd,
+      status: 'orcamento',
+      filamentoId: $('filamentoSel').value || null,
       data: new Date().toISOString()
     });
     gravarJSON(CHAVE_HIST, hist.slice(0, 100));
@@ -768,6 +864,7 @@
         margem: item.margem,
         quantidade: item.qtd,
         canal: "calculadora",
+        filamento_id: item.filamentoId || null,
         dados: { precoPadrao: item.precoPadrao,
                  precoPersonalizado: item.precoPersonalizado }
       }).then(function(res){ if (!res.error) carregarHistoricoBanco(); })
@@ -798,6 +895,10 @@
   }
   $("salvarHistorico").addEventListener("click", salvarNoHistorico);
   $("historicoLista").addEventListener("click", function(e){
+    var btnAprovar = e.target.closest("[data-aprovar]");
+    var btnEstornar = e.target.closest("[data-estornar]");
+    if (btnAprovar) { aprovarOrcamento(lerHistorico()[parseInt(btnAprovar.getAttribute("data-aprovar"), 10)], btnAprovar); return; }
+    if (btnEstornar) { estornarOrcamento(lerHistorico()[parseInt(btnEstornar.getAttribute("data-estornar"), 10)], btnEstornar); return; }
     var excluir = e.target.closest("[data-excluir]");
     var hist = lerHistorico();
     if (excluir) {
@@ -831,6 +932,213 @@
       }
     }
   });
+
+
+  // ---------- estoque de filamentos ----------
+  var filamentos = [];
+  var editandoFilamento = null;
+  function nomeFilamento(f){
+    return f.material + " " + f.cor + (f.marca ? " · " + f.marca : "");
+  }
+  function carregarFilamentos(){
+    if (!sb || !usuarioAtual) { renderEstoque(); return; }
+    sb.from("filamentos").select("*").order("criado_em", { ascending: true })
+      .then(function(res){
+        if (!res.error) filamentos = res.data || [];
+        renderEstoque();
+      }).catch(function(){ renderEstoque(); });
+  }
+  function renderEstoque(){
+    var lista = $("estoqueLista");
+    var sel = $("filamentoSel");
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Sem filamento / escolher depois</option>' +
+      filamentos.map(function(f){
+        return '<option value="' + f.id + '">' + esc(nomeFilamento(f)) +
+          " (" + Math.round(f.peso_restante_g) + " g)</option>";
+      }).join("");
+    if (atual) sel.value = atual;
+    // alerta de reposicao
+    var baixos = filamentos.filter(function(f){ return f.peso_restante_g <= 200; });
+    var alerta = $("alertaEstoque");
+    if (baixos.length) {
+      var critico = baixos.some(function(f){ return f.peso_restante_g <= 150; });
+      alerta.className = "alerta-estoque" + (critico ? " critico" : "");
+      alerta.style.display = "block";
+      alerta.innerHTML = "<b>Filamento acabando — hora de repor:</b>" +
+        baixos.map(function(f){
+          return esc(nomeFilamento(f)) + ": <b>" + Math.round(f.peso_restante_g) + " g</b> restantes";
+        }).join("<br>");
+    } else {
+      alerta.style.display = "none";
+    }
+    if (!usuarioAtual) {
+      lista.innerHTML = '<p class="hist-vazio">Entre com seu usuário para ver e cadastrar os filamentos do estoque.</p>';
+      return;
+    }
+    if (!filamentos.length) {
+      lista.innerHTML = '<p class="hist-vazio">Nenhum filamento cadastrado ainda. Toque em "+ Cadastrar filamento" a cada compra para controlar o estoque. O preço pago fica só como registro: o custo da calculadora continua R$ 100 por rolo.</p>';
+      return;
+    }
+    lista.innerHTML = filamentos.map(function(f, i){
+      var restante = Math.round(f.peso_restante_g);
+      var pct = f.peso_inicial_g > 0
+        ? Math.max(0, Math.min(100, f.peso_restante_g / f.peso_inicial_g * 100)) : 0;
+      var classe = restante <= 150 ? " critico" : (restante <= 200 ? " baixo" : "");
+      var detalhe = "Rolo de " + Math.round(f.peso_inicial_g) + " g" +
+        (f.preco_pago != null ? " · pago " + brl(parseFloat(f.preco_pago)) : "") +
+        (restante <= 200 ? " · <b>repor em breve</b>" : "");
+      return '<div class="fil-item' + classe + '">' +
+        '<div class="fil-topo"><span class="fil-nome">' + esc(nomeFilamento(f)) + '</span>' +
+        '<span class="fil-restante">' + restante + ' g</span></div>' +
+        '<div class="fil-detalhe">' + detalhe + '</div>' +
+        '<div class="barra-nivel"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="fil-acoes">' +
+        '<button type="button" data-ajustar="' + i + '">Ajustar peso</button>' +
+        '<button type="button" data-editar-fil="' + i + '">Editar</button>' +
+        '<button type="button" class="excluir" data-excluir-fil="' + i + '">Excluir</button>' +
+        '</div></div>';
+    }).join("");
+  }
+  function avisoEstoque(msg){
+    var a = $("estoqueAviso");
+    a.textContent = msg || "";
+    a.className = msg ? "aviso erro" : "aviso";
+  }
+  function abrirFormFilamento(f){
+    editandoFilamento = f || null;
+    $("filMaterial").value = f ? f.material : "PLA";
+    $("filCor").value = f ? f.cor : "";
+    $("filMarca").value = f && f.marca ? f.marca : "";
+    $("filPeso").value = f ? Math.round(f.peso_inicial_g) : 1000;
+    $("filPreco").value = f && f.preco_pago != null ? f.preco_pago : "";
+    $("salvarFilamento").textContent = f ? "Salvar alterações" : "Salvar filamento";
+    avisoEstoque("");
+    $("formFilamento").classList.add("aberto");
+    $("filCor").focus();
+  }
+  $("novoFilamento").addEventListener("click", function(){
+    if (!usuarioAtual) { mostrarLogin(true); return; }
+    abrirFormFilamento(null);
+  });
+  $("cancelarFilamento").addEventListener("click", function(){
+    $("formFilamento").classList.remove("aberto");
+    editandoFilamento = null;
+  });
+  $("salvarFilamento").addEventListener("click", function(){
+    if (!sb || !usuarioAtual) { avisoEstoque("Entre com seu usuário para cadastrar."); return; }
+    var cor = $("filCor").value.trim();
+    if (!cor) { avisoEstoque("Informe a cor do filamento."); return; }
+    var peso = num("filPeso") || 1000;
+    var precoTxt = String($("filPreco").value).replace(",", ".");
+    var preco = precoTxt === "" ? null : parseFloat(precoTxt);
+    var dados = {
+      material: $("filMaterial").value, cor: cor,
+      marca: $("filMarca").value.trim() || null,
+      peso_inicial_g: peso, preco_pago: isNaN(preco) ? null : preco
+    };
+    var btn = $("salvarFilamento");
+    btn.disabled = true;
+    var op;
+    if (editandoFilamento) {
+      op = sb.from("filamentos").update(dados).eq("id", editandoFilamento.id);
+    } else {
+      dados.peso_restante_g = peso;
+      op = sb.from("filamentos").insert(dados);
+    }
+    op.then(function(res){
+      btn.disabled = false;
+      if (res.error) { avisoEstoque("Não consegui salvar. Confira a internet e tente de novo."); return; }
+      $("formFilamento").classList.remove("aberto");
+      editandoFilamento = null;
+      carregarFilamentos();
+    }).catch(function(){ btn.disabled = false; avisoEstoque("Não consegui salvar. Confira a internet."); });
+  });
+  $("estoqueLista").addEventListener("click", function(e){
+    var bAjustar = e.target.closest("[data-ajustar]");
+    var bEditar = e.target.closest("[data-editar-fil]");
+    var bExcluir = e.target.closest("[data-excluir-fil]");
+    if (bEditar) { abrirFormFilamento(filamentos[parseInt(bEditar.getAttribute("data-editar-fil"), 10)]); return; }
+    if (bExcluir) {
+      var f = filamentos[parseInt(bExcluir.getAttribute("data-excluir-fil"), 10)];
+      if (f && window.confirm("Excluir " + nomeFilamento(f) + " do estoque?")) {
+        sb.from("filamentos").delete().eq("id", f.id)
+          .then(function(){ carregarFilamentos(); }).catch(function(){});
+      }
+      return;
+    }
+    if (bAjustar) {
+      var fa = filamentos[parseInt(bAjustar.getAttribute("data-ajustar"), 10)];
+      if (!fa) return;
+      var novo = window.prompt(
+        "Peso restante de " + nomeFilamento(fa) + " em gramas (ex.: pesou o rolo na balança):",
+        Math.round(fa.peso_restante_g));
+      if (novo == null) return;
+      var valor = parseFloat(String(novo).replace(",", "."));
+      if (isNaN(valor)) return;
+      var diferenca = valor - parseFloat(fa.peso_restante_g);
+      sb.from("filamentos").update({ peso_restante_g: valor }).eq("id", fa.id)
+        .then(function(){
+          return sb.from("movimentacoes_estoque").insert({
+            filamento_id: fa.id, gramas: diferenca, motivo: "Ajuste manual de peso"
+          });
+        })
+        .then(function(){ carregarFilamentos(); }).catch(function(){});
+    }
+  });
+
+  function aprovarOrcamento(item, btn){
+    if (!item || !item.id) return;
+    if (!sb || !usuarioAtual) { window.alert("Entre com seu usuário para aprovar e descontar do estoque."); return; }
+    var filamentoId = item.filamentoId || $("filamentoSel").value;
+    if (!filamentoId) {
+      if (!filamentos.length) {
+        window.alert("Cadastre um filamento no estoque primeiro, depois aprove o orçamento.");
+        return;
+      }
+      var opcoes = filamentos.map(function(f, i){
+        return (i + 1) + " - " + nomeFilamento(f) + " (" + Math.round(f.peso_restante_g) + " g)";
+      }).join("\n");
+      var escolha = window.prompt(
+        "Qual filamento foi usado nesta peça? Digite o número:\n" + opcoes, "1");
+      if (escolha == null) return;
+      var idx = parseInt(escolha, 10) - 1;
+      if (!filamentos[idx]) { window.alert("Número inválido."); return; }
+      filamentoId = filamentos[idx].id;
+    }
+    var consumo = (item.gramas || 0) * (item.qtd || 1);
+    var fil = filamentos.filter(function(f){ return f.id === filamentoId; })[0];
+    if (fil && fil.peso_restante_g - consumo < 0) {
+      if (!window.confirm("Atenção: " + nomeFilamento(fil) + " tem " +
+          Math.round(fil.peso_restante_g) + " g e a peça usa " + Math.round(consumo) +
+          " g. O estoque vai ficar negativo. Aprovar mesmo assim?")) return;
+    }
+    btn.disabled = true; btn.textContent = "Aprovando...";
+    sb.rpc("aprovar_orcamento", { p_orcamento: item.id, p_filamento: filamentoId })
+      .then(function(res){
+        if (res.error) {
+          btn.disabled = false;
+          window.alert("Não consegui aprovar. Confira a internet e tente de novo.");
+          renderHistorico();
+          return;
+        }
+        carregarFilamentos();
+        carregarHistoricoBanco();
+      })
+      .catch(function(){ btn.disabled = false; renderHistorico(); });
+  }
+  function estornarOrcamento(item, btn){
+    if (!item || !item.id) return;
+    if (!window.confirm("Estornar a aprovação? Os gramas voltam para o estoque.")) return;
+    btn.disabled = true; btn.textContent = "Estornando...";
+    sb.rpc("estornar_orcamento", { p_orcamento: item.id })
+      .then(function(res){
+        if (res.error) { btn.disabled = false; window.alert("Não consegui estornar. Tente de novo."); renderHistorico(); return; }
+        carregarFilamentos();
+        carregarHistoricoBanco();
+      })
+      .catch(function(){ btn.disabled = false; renderHistorico(); });
+  }
 
   // ---------- orçamento WhatsApp ----------
   function prazoTxt(horasTotais){
@@ -899,7 +1207,8 @@
     $("barraUsuario").style.display = usuarioAtual ? "flex" : "none";
     if (usuarioAtual) $("usuarioEmail").textContent = (usuarioAtual.email || "") === "contato.printartoficial@gmail.com" ? "printart" : (usuarioAtual.email || "");
     mostrarLogin(!usuarioAtual && !!sb);
-    if (usuarioAtual) carregarHistoricoBanco();
+    if (usuarioAtual) { carregarHistoricoBanco(); carregarFilamentos(); }
+    else { filamentos = []; renderEstoque(); }
   }
   function erroLogin(msg){
     var a = $("loginAviso");
@@ -944,6 +1253,7 @@
   }
 
   carregarPrefs();
+  renderEstoque();
   renderHistorico();
   calcular();
 })();
