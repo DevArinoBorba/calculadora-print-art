@@ -110,6 +110,15 @@
   .canal .rotulo{font-size:.7rem; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
   .canal .valor{font-size:1.12rem; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
   .canal .detalhe{font-size:.72rem; color:var(--muted); margin-top:2px;}
+  button.canal{font:inherit; color:inherit; cursor:pointer; width:100%;
+    transition:transform .14s cubic-bezier(.23,1,.32,1),border-color .14s ease;}
+  button.canal:active{transform:scale(.97);}
+  button.canal.selecionado{border-color:var(--vermelho); box-shadow:0 0 0 2px rgba(217,4,41,.25);}
+  button.canal.selecionado .rotulo{color:var(--vermelho-escuro);}
+  .canal-dica{font-size:.8rem; color:var(--muted); margin-top:10px; text-align:center;}
+  .foto-upload{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px;}
+  .foto-upload .btn{width:auto; padding:12px 16px;}
+  .foto-upload-info{font-size:.8rem; color:var(--muted);}
   .kit-resumo{font-size:.92rem; line-height:1.6; margin-top:12px;}
   .kit-resumo b{font-variant-numeric:tabular-nums;}
   .botoes{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
@@ -882,24 +891,50 @@
         <input inputmode="numeric" type="number" id="desc10" min="0" max="90" step="1" value="10">
       </div>
     </div>
-    <p class="kit-resumo" id="kitResumo"></p>
-    <div class="canais">
-      <div class="canal">
-        <div class="rotulo">À vista</div>
-        <div class="valor" id="canalAvista">—</div>
-        <div class="detalhe">Pix ou dinheiro</div>
+    <div class="row" style="margin-top:12px">
+      <div>
+        <label for="taxaMLClassico">Mercado Livre Clássico (%)</label>
+        <input inputmode="decimal" type="number" id="taxaMLClassico" min="0" max="90" step="0.5" value="13">
       </div>
-      <div class="canal">
-        <div class="rotulo">No cartão</div>
-        <div class="valor" id="canalCartao">—</div>
-        <div class="detalhe" id="canalCartaoDetalhe"></div>
-      </div>
-      <div class="canal">
-        <div class="rotulo">Com entrega</div>
-        <div class="valor" id="canalEntrega">—</div>
-        <div class="detalhe" id="canalEntregaDetalhe"></div>
+      <div>
+        <label for="taxaMLPremium">Mercado Livre Premium (%)</label>
+        <input inputmode="decimal" type="number" id="taxaMLPremium" min="0" max="90" step="0.5" value="18">
       </div>
     </div>
+    <p class="kit-resumo" id="kitResumo"></p>
+    <div class="canais" id="canais">
+      <button type="button" class="canal selecionado" data-canal="direto" aria-pressed="true">
+        <span class="rotulo">À vista</span>
+        <span class="valor" id="canalAvista" style="display:block">—</span>
+        <span class="detalhe" style="display:block">Pix ou dinheiro</span>
+      </button>
+      <button type="button" class="canal" data-canal="cartao" aria-pressed="false">
+        <span class="rotulo">No cartão</span>
+        <span class="valor" id="canalCartao" style="display:block">—</span>
+        <span class="detalhe" id="canalCartaoDetalhe" style="display:block"></span>
+      </button>
+      <button type="button" class="canal" data-canal="entrega" aria-pressed="false">
+        <span class="rotulo">Com entrega</span>
+        <span class="valor" id="canalEntrega" style="display:block">—</span>
+        <span class="detalhe" id="canalEntregaDetalhe" style="display:block"></span>
+      </button>
+      <button type="button" class="canal" data-canal="shopee" aria-pressed="false">
+        <span class="rotulo">Shopee</span>
+        <span class="valor" id="canalShopee" style="display:block">—</span>
+        <span class="detalhe" id="canalShopeeDetalhe" style="display:block"></span>
+      </button>
+      <button type="button" class="canal" data-canal="mercado_livre_classico" aria-pressed="false">
+        <span class="rotulo">ML Clássico</span>
+        <span class="valor" id="canalMLClassico" style="display:block">—</span>
+        <span class="detalhe" id="canalMLClassicoDetalhe" style="display:block"></span>
+      </button>
+      <button type="button" class="canal" data-canal="mercado_livre_premium" aria-pressed="false">
+        <span class="rotulo">ML Premium</span>
+        <span class="valor" id="canalMLPremium" style="display:block">—</span>
+        <span class="detalhe" id="canalMLPremiumDetalhe" style="display:block"></span>
+      </button>
+    </div>
+    <p class="canal-dica" id="canalDica">Toque em um canal para o orçamento sair com esse preço.</p>
     <div class="botoes botoes-final">
       <button class="btn btn-verde" id="orcamentoWhats" type="button">Enviar no WhatsApp</button>
     </div>
@@ -1136,8 +1171,13 @@
           </div>
         </div>
         <div class="campo">
-          <label for="catFoto">Foto (link da imagem, opcional)</label>
-          <input type="url" id="catFoto" placeholder="https://.../foto.jpg" autocomplete="off" inputmode="url">
+          <label for="catFoto">Foto do produto (opcional)</label>
+          <div class="foto-upload">
+            <button class="btn btn-claro" type="button" id="catFotoEnviar">📷 Enviar foto do aparelho</button>
+            <span class="foto-upload-info" id="catFotoInfo">A foto é reduzida antes de subir, para economizar espaço.</span>
+          </div>
+          <input type="file" id="catFotoArquivo" accept="image/*" style="display:none">
+          <input type="url" id="catFoto" placeholder="Ou cole o link da imagem: https://.../foto.jpg" autocomplete="off" inputmode="url" style="margin-top:10px">
           <div class="cat-previa" id="catFotoPrevia"><img id="catFotoPreviaImg" alt="Prévia da foto do produto"></div>
         </div>
         <div class="campo">
@@ -1334,6 +1374,42 @@
     return Math.ceil(v - 0.99) + 0.99;
   }
 
+  var canalSelecionado = "direto";
+  var ROTULOS_CANAL = { direto:"À vista", cartao:"No cartão", entrega:"Com entrega",
+    shopee:"Shopee", mercado_livre_classico:"Mercado Livre Clássico",
+    mercado_livre_premium:"Mercado Livre Premium", calculadora:"Direto" };
+  // Preço na Shopee para sobrar o líquido desejado depois da taxa:
+  // até R$ 79,99: 20% + R$ 4,50/item; acima: 14% + R$ 16/20/26 por item.
+  function precoShopee(liquido, qtd){
+    if (liquido <= 0) return { total:0, taxa:0, faixa:"" };
+    var faixas = [
+      { min:0, max:79.99, pct:20, fixo:4.50 },
+      { min:80, max:99.99, pct:14, fixo:16 },
+      { min:100, max:199.99, pct:14, fixo:20 },
+      { min:200, max:Infinity, pct:14, fixo:26 }
+    ];
+    for (var i = 0; i < faixas.length; i++) {
+      var f = faixas[i];
+      var bruto = (liquido + f.fixo * qtd) / (1 - f.pct/100);
+      var total = arredonda99(bruto);
+      if (total < f.min) total = f.min + 0.99;
+      if (total > f.max) continue;
+      // garante que o líquido depois da taxa não fique abaixo do desejado
+      while (total - (total * f.pct/100 + f.fixo * qtd) < liquido - 0.005) total += 1;
+      return { total: Math.round(total * 100) / 100,
+               taxa: Math.round((total - liquido) * 100) / 100,
+               faixa: f.pct + "% + " + brl(f.fixo) + "/item" };
+    }
+    var ultima = faixas[faixas.length - 1];
+    var t = arredonda99((liquido + ultima.fixo * qtd) / (1 - ultima.pct/100));
+    return { total:t, taxa: Math.round((t - liquido) * 100) / 100,
+             faixa: ultima.pct + "% + " + brl(ultima.fixo) + "/item" };
+  }
+  function precoComTaxa(liquido, taxaPct){
+    var taxa = Math.min(Math.max(taxaPct || 0, 0), 90);
+    if (liquido <= 0) return 0;
+    return arredonda99(taxa > 0 ? liquido / (1 - taxa/100) : liquido);
+  }
   function tempoEGramas(){
     return { horas: num("horas") + num("minutos")/60, gramas: num("gramas") };
   }
@@ -1379,10 +1455,15 @@
         ? " com <b>" + desconto + "% de desconto</b> = <b>" + brl(kit) + "</b> (" + brl(porPeca) + " por peça)"
         : " = <b>" + brl(kit) + "</b>");
 
-    // canais de preço
+    // canais de preço (o líquido desejado é o valor à vista do kit)
     var taxa = Math.min(num("taxaCartao"), 90);
     var cartao = taxa > 0 ? kit / (1 - taxa/100) : kit;
     var entrega = num("entrega");
+    var shopee = precoShopee(kit, qtd);
+    var taxaMLC = Math.min(num("taxaMLClassico"), 90);
+    var taxaMLP = Math.min(num("taxaMLPremium"), 90);
+    var mlClassico = precoComTaxa(kit, taxaMLC);
+    var mlPremium = precoComTaxa(kit, taxaMLP);
     $("canalAvista").textContent = brl(kit);
     $("canalCartao").textContent = brl(cartao);
     $("canalCartaoDetalhe").textContent = "taxa de " + taxa + "% já incluída";
@@ -1390,13 +1471,29 @@
     $("canalEntregaDetalhe").textContent = entrega > 0
       ? "à vista + " + brl(entrega) + " de entrega"
       : "sem taxa de entrega";
+    $("canalShopee").textContent = brl(shopee.total);
+    $("canalShopeeDetalhe").textContent = "taxa " + shopee.faixa + " incluída";
+    $("canalMLClassico").textContent = brl(mlClassico);
+    $("canalMLClassicoDetalhe").textContent = "estimativa de " + taxaMLC + "% incluída";
+    $("canalMLPremium").textContent = brl(mlPremium);
+    $("canalMLPremiumDetalhe").textContent = "estimativa de " + taxaMLP + "% incluída";
+    var canais = { direto:kit, cartao:Math.round(cartao * 100) / 100,
+      entrega:Math.round((kit + entrega) * 100) / 100, shopee:shopee.total,
+      mercado_livre_classico:mlClassico, mercado_livre_premium:mlPremium };
+    var canalTotal = canais[canalSelecionado] != null ? canais[canalSelecionado] : kit;
+    $("canalDica").textContent = "Orçamento pelo canal: " +
+      (ROTULOS_CANAL[canalSelecionado] || "À vista") + " · " + brl(canalTotal) +
+      ". Toque em outro canal para trocar.";
 
     return { tg:tg, filamento:filamento, energia:energia, depreciacao:depreciacao,
              falha:falha, embalagem:embalagem, custo:custo,
              padrao:padrao, personalizado:personalizado,
              margem:margem, vendaExato:vendaExato, venda:venda,
              qtd:qtd, desconto:desconto, kit:kit, porPeca:porPeca,
-             taxa:taxa, cartao:cartao, entrega:entrega };
+             taxa:taxa, cartao:cartao, entrega:entrega,
+             shopee:shopee, mlClassico:mlClassico, mlPremium:mlPremium,
+             taxaMLClassico:taxaMLC, taxaMLPremium:taxaMLP,
+             canal:canalSelecionado, canais:canais, canalTotal:canalTotal };
   }
 
   function preencherTempo(seconds, grams){
@@ -1500,9 +1597,10 @@
 
   // ---------- preferências ----------
   var CAMPOS_PREFS = ["precoRolo","pesoRolo","tarifa","potencia","valorImpressora",
-    "vidaUtil","falha","embalagem","taxaCartao","entrega","desc5","desc10"];
+    "vidaUtil","falha","embalagem","taxaCartao","entrega","desc5","desc10",
+    "taxaMLClassico","taxaMLPremium"];
   function salvarPrefs(){
-    var prefs = { margem: margem, materialPadrao: "PETG" };
+    var prefs = { margem: margem, materialPadrao: "PETG", canal: canalSelecionado };
     CAMPOS_PREFS.forEach(function(id){ prefs[id] = $(id).value; });
     gravarJSON(CHAVE_PREFS, prefs);
   }
@@ -1515,6 +1613,7 @@
     if (prefs.margem != null && !isNaN(parseFloat(prefs.margem))) {
       selecionarMargem(parseFloat(prefs.margem), false);
     }
+    if (prefs.canal) selecionarCanal(prefs.canal, false);
   }
 
   // ---------- margem ----------
@@ -1534,6 +1633,21 @@
   $("margens").addEventListener("click", function(e){
     var b = e.target.closest("button[data-margem]");
     if (b) selecionarMargem(parseFloat(b.getAttribute("data-margem")));
+  });
+  function selecionarCanal(canal, salvar){
+    if (!ROTULOS_CANAL[canal] || canal === "calculadora") canal = "direto";
+    canalSelecionado = canal;
+    $("canais").querySelectorAll("[data-canal]").forEach(function(b){
+      var ativo = b.getAttribute("data-canal") === canal;
+      b.classList.toggle("selecionado", ativo);
+      b.setAttribute("aria-pressed", ativo ? "true" : "false");
+    });
+    if (salvar !== false) salvarPrefs();
+    calcular();
+  }
+  $("canais").addEventListener("click", function(e){
+    var b = e.target.closest("[data-canal]");
+    if (b) selecionarCanal(b.getAttribute("data-canal"));
   });
   $("margemCustom").addEventListener("input", function(){
     var v = parseFloat(String($("margemCustom").value).replace(",", "."));
@@ -1578,6 +1692,7 @@
       prazoEntrega: row.prazo_entrega || "",
       valorPago: parseFloat(row.valor_pago) || 0,
       aprovadoEm: row.aprovado_em || null, entregueEm: row.entregue_em || null,
+      canal: row.canal || d.canal || "direto",
       cores: Array.isArray(d.cores) ? d.cores : []
     };
   }
@@ -1633,6 +1748,8 @@
       return '<div class="hist-bloco"><div class="hist-item" data-i="' + i + '" role="button" tabindex="0">' + foto +
         '<div class="info"><div class="nome">' + esc(item.nome) +
         (aprovado ? '<span class="selo-aprovado">APROVADO</span>' : '') +
+        (item.canal && item.canal !== "direto" && item.canal !== "calculadora"
+          ? '<span class="selo-aprovado">' + esc(ROTULOS_CANAL[item.canal] || item.canal) + '</span>' : '') +
         (aprovado && item.producaoStatus
           ? '<span class="selo-producao ' + item.producaoStatus + '">' +
             (ROTULOS_PRODUCAO[item.producaoStatus] || "") + '</span>' : '') + '</div>' +
@@ -1686,9 +1803,10 @@
       precoPadrao: arredonda99(r.padrao),
       precoPersonalizado: arredonda99(r.personalizado),
       margem: r.margem,
-      precoVenda: r.venda,
+      precoVenda: Math.round((r.canalTotal / r.qtd) * 100) / 100,
       qtd: r.qtd,
-      kitTotal: r.kit,
+      kitTotal: r.canalTotal,
+      canal: r.canal,
       status: 'orcamento',
       clienteNome: $("clienteNome").value.trim(),
       clienteWhats: $("clienteWhats").value.trim(),
@@ -1714,11 +1832,12 @@
         quantidade: item.qtd,
         cliente_nome: item.clienteNome || null,
         cliente_whatsapp: item.clienteWhats || null,
-        canal: "calculadora",
+        canal: item.canal || "direto",
         filamento_id: item.filamentoId || null,
         dados: { precoPadrao: item.precoPadrao,
                  precoPersonalizado: item.precoPersonalizado,
-                 kitTotal: item.kitTotal, cores: item.cores || [] }
+                 kitTotal: item.kitTotal, canal: item.canal || "direto",
+                 canais: r.canais, cores: item.cores || [] }
       }).then(function(res){ if (!res.error) carregarHistoricoBanco(); })
         .catch(function(){});
     }
@@ -2291,6 +2410,8 @@
     }
     linhas.push("À vista (Pix ou dinheiro): *" + brl(r.kit) + "*");
     linhas.push("No cartão de crédito: *" + brl(r.cartao) + "*");
+    linhas.push("Na Shopee: *" + brl(r.shopee.total) + "*");
+    linhas.push("No Mercado Livre: *" + brl(r.mlClassico) + "*");
     if (r.entrega > 0) {
       linhas.push("Entrega em Campo Grande/MS: " + brl(r.entrega));
       linhas.push("Total com entrega à vista: *" + brl(r.kit + r.entrega) + "*");
@@ -2315,7 +2436,7 @@
 
   ["horas","minutos","gramas","precoRolo","pesoRolo","tarifa",
    "potencia","valorImpressora","vidaUtil","falha","embalagem","quantidade",
-   "taxaCartao","entrega","desc5","desc10"].forEach(function(id){
+   "taxaCartao","entrega","desc5","desc10","taxaMLClassico","taxaMLPremium"].forEach(function(id){
     $(id).addEventListener("input", function(){ salvarPrefs(); calcular(); });
   });
 
@@ -3866,6 +3987,7 @@
     $("catDescricao").value = p && p.descricao ? p.descricao : "";
     $("catAtivo").checked = p ? !!p.ativo : true;
     $("salvarProduto").textContent = p ? "Salvar alterações" : "Salvar produto";
+    $("catFotoInfo").textContent = "A foto é reduzida antes de subir, para economizar espaço.";
     avisoCatalogo("");
     previaFotoProduto();
     $("formProduto").classList.add("aberto");
@@ -3879,6 +4001,75 @@
   $("cancelarProduto").addEventListener("click", function(){
     $("formProduto").classList.remove("aberto");
     editandoProduto = null;
+  });
+  // Foto do aparelho: reduz para no máximo 1200px e JPEG ~0,78 antes de subir
+  // (arquivo típico abaixo de ~250 KB; se passar de 500 KB, recomprime).
+  function comprimirFoto(arquivo){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(arquivo);
+      var img = new Image();
+      img.onload = function(){
+        URL.revokeObjectURL(url);
+        var maior = Math.max(img.naturalWidth, img.naturalHeight) || 1;
+        var escala = Math.min(1, 1200 / maior);
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var qualidades = [0.78, 0.62, 0.48];
+        var tentar = function(i){
+          canvas.toBlob(function(blob){
+            if (!blob) { reject(new Error("compressao")); return; }
+            if (blob.size > 500 * 1024 && i < qualidades.length - 1) { tentar(i + 1); return; }
+            resolve(blob);
+          }, "image/jpeg", qualidades[i]);
+        };
+        tentar(0);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("imagem")); };
+      img.src = url;
+    });
+  }
+  $("catFotoEnviar").addEventListener("click", function(){
+    if (!sb || !usuarioAtual) { avisoCatalogo("Entre com seu usuário para enviar a foto."); return; }
+    $("catFotoArquivo").click();
+  });
+  $("catFotoArquivo").addEventListener("change", function(){
+    var arquivo = this.files && this.files[0];
+    this.value = "";
+    if (!arquivo) return;
+    if (!/^image\//.test(arquivo.type || "")) {
+      avisoCatalogo("Escolha um arquivo de imagem (foto).");
+      return;
+    }
+    var btn = $("catFotoEnviar");
+    btn.disabled = true;
+    btn.textContent = "Reduzindo e enviando a foto…";
+    avisoCatalogo("");
+    comprimirFoto(arquivo).then(function(blob){
+      var nomeArq = "produto-" + Date.now() + "-" +
+        Math.random().toString(36).slice(2, 8) + ".jpg";
+      return sb.storage.from("catalogo")
+        .upload(nomeArq, blob, { contentType: "image/jpeg", upsert: false })
+        .then(function(res){
+          if (res.error) throw res.error;
+          var pub = sb.storage.from("catalogo").getPublicUrl(nomeArq);
+          var publicUrl = pub && pub.data ? pub.data.publicUrl : "";
+          if (!publicUrl) throw new Error("sem-url");
+          $("catFoto").value = publicUrl;
+          previaFotoProduto();
+          $("catFotoInfo").textContent = "Foto enviada (" +
+            Math.max(1, Math.round(blob.size / 1024)) + " KB). Salve o produto para confirmar.";
+        });
+    }).catch(function(){
+      avisoCatalogo("Não consegui enviar a foto. Confira a internet e tente de novo, ou cole o link da imagem.");
+    }).finally(function(){
+      btn.disabled = false;
+      btn.textContent = "📷 Enviar foto do aparelho";
+    });
   });
   $("salvarProduto").addEventListener("click", function(){
     if (!sb || !usuarioAtual) { avisoCatalogo("Entre com seu usuário para cadastrar."); return; }
