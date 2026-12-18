@@ -26,6 +26,7 @@
 // Sem dependências externas: fetch nativo + cliente MQTT mínimo sobre TLS.
 
 import tls from "node:tls";
+import { enviarPush } from "./_push.js";
 
 const SUPABASE_URL = "https://dtbtsdssczowcofylfnf.supabase.co";
 // Chave anon/publishable: pública por design, protegida por RLS.
@@ -470,6 +471,18 @@ async function registrarHistorico(jwt, anterior, novo, dispositivo) {
       dados: novo,
     },
   });
+  // Notificação push da conclusão/falha (uma vez por tarefa; se o push
+  // falhar, a telemetria não pode quebrar por isso).
+  const falhou = novo.estado === "falhou";
+  const arquivo = novo.arquivo || anterior.dados?.arquivo || "";
+  await enviarPush(jwt, {
+    titulo: falhou ? "Impressão falhou" : "Impressão concluída",
+    corpo: (arquivo ? arquivo + " · " : "") + (dispositivo.nome || "Impressora"),
+    aba: "impressoras",
+    tag: "impressao-" + (tarefaId || dispositivo.serial),
+    evento: "impressao:" + (tarefaId || dispositivo.serial + ":" + fim.toISOString()),
+    urgencia: falhou ? "high" : "normal",
+  }).catch(() => {});
 }
 
 async function acaoEstado(jwt, forcar) {

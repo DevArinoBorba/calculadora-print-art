@@ -674,6 +674,7 @@
 
   <section class="painel ativo" id="painel-inicio">
     <div id="alertaInicio"></div>
+    <div id="avisoPushInicio" style="display:none"></div>
     <div class="resumo">
       <div class="mini"><div class="rotulo" id="rotuloEntradas">Entradas do mês</div>
         <div class="valor verde" id="resumoEntradas">—</div>
@@ -1243,6 +1244,15 @@
         </div>
         <button class="btn btn-preto" id="salvarSenha" type="button">Alterar senha</button>
         <p class="aviso" id="senhaAviso"></p>
+      </div>
+
+      <div class="conta-secao">
+        <h3>Notificações neste aparelho</h3>
+        <p class="dica" id="pushStatus">Pedido novo, impressão concluída e filamento acabando, mesmo com o aplicativo fechado.</p>
+        <button class="btn btn-preto" id="ativarPush" type="button">Ativar notificações</button>
+        <button class="btn" id="testarPush" type="button" style="display:none;margin-top:8px">Testar notificação</button>
+        <button class="link-btn" id="desativarPush" type="button" style="display:none;margin-top:10px">Desativar neste aparelho</button>
+        <p class="aviso" id="pushAviso"></p>
       </div>
 
       <button class="btn btn-vermelho conta-sair" id="sairConta" type="button">Sair da conta</button>
@@ -1904,8 +1914,8 @@
     return f.material + " " + f.cor + (f.marca ? " · " + f.marca : "");
   }
   function carregarFilamentos(){
-    if (!sb || !usuarioAtual) { renderEstoque(); return; }
-    sb.from("filamentos").select("*").order("criado_em", { ascending: true })
+    if (!sb || !usuarioAtual) { renderEstoque(); return Promise.resolve(); }
+    return sb.from("filamentos").select("*").order("criado_em", { ascending: true })
       .then(function(res){
         if (!res.error) filamentos = res.data || [];
         renderEstoque();
@@ -2066,9 +2076,13 @@
     if (!filamentos[idx]) { window.alert("Número inválido."); return null; }
     return filamentos[idx].id;
   }
+  var pesosAntesAprovar = null;
   function aprovarOrcamento(item, btn){
     if (!item || !item.id) return;
     if (!sb || !usuarioAtual) { window.alert("Entre com seu usuário para aprovar e descontar do estoque."); return; }
+    // foto dos pesos para avisar se algum rolo cruzar os 200 g com o desconto
+    pesosAntesAprovar = {};
+    filamentos.forEach(function(f){ pesosAntesAprovar[f.id] = f.peso_restante_g; });
     var cores = (item.cores && item.cores.length > 1) ? item.cores : null;
     if (cores) {
       // multicolor: um rolo por cor
@@ -2165,10 +2179,32 @@
     var valor = entrada == null ? 0 :
       parseFloat(String(entrada).replace(/[^0-9,.-]/g, "").replace(",", "."));
     var fim = function(){
-      carregarFilamentos();
       carregarHistoricoBanco();
       carregarCaixa();
       renderPedidos();
+      // notificações: pedido novo na fila + rolo que cruzou os 200 g
+      dispararPush({
+        titulo: "Pedido novo na fila",
+        corpo: item.nome + (item.clienteNome ? " · " + item.clienteNome : "") +
+          " · " + brl(total),
+        aba: "pedidos", tag: "pedido-" + item.id, evento: "pedido:" + item.id
+      });
+      var antes = pesosAntesAprovar;
+      pesosAntesAprovar = null;
+      carregarFilamentos().then(function(){
+        if (!antes) return;
+        filamentos.forEach(function(f){
+          if (antes[f.id] != null && antes[f.id] > 200 && f.peso_restante_g <= 200) {
+            dispararPush({
+              titulo: "Filamento acabando",
+              corpo: nomeFilamento(f) + ": " + Math.round(f.peso_restante_g) +
+                " g restantes. Hora de repor.",
+              aba: "estoque", tag: "filamento-" + f.id,
+              evento: "filamento-baixo:" + item.id + ":" + f.id
+            });
+          }
+        });
+      });
     };
     if (valor > 0) {
       if (valor > total) valor = total;
@@ -2329,7 +2365,7 @@
       $("contaOverlay").classList.remove("aberto");
     }
     mostrarLogin(!usuarioAtual && !!sb);
-    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); if (typeof carregarCatalogo === "function") carregarCatalogo(); }
+    if (usuarioAtual) { carregarPerfil(); carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); carregarImpressoras(false); sincronizarPush(); if (typeof carregarCatalogo === "function") carregarCatalogo(); }
     else { filamentos = []; lancamentos = []; if (typeof limparCatalogo === "function") limparCatalogo();
       renderEstoque(); renderCaixa(); renderInicio();
       if (typeof carregarRelatorio === "function") carregarRelatorio(); }
@@ -2396,7 +2432,7 @@
     a.className = "aviso " + (ok ? "ok" : "erro");
   }
   function limparAvisosConta(){
-    ["nomeAviso","emailAviso","senhaAviso"].forEach(function(id){
+    ["nomeAviso","emailAviso","senhaAviso","pushAviso"].forEach(function(id){
       $(id).className = "aviso"; $(id).textContent = "";
     });
   }
@@ -2416,6 +2452,7 @@
     $("contaPapel").style.display = papel ? "" : "none";
     $("contaPapel").textContent = papel === "admin" ? "Administrador" : "Funcionário";
     refletirNome();
+    atualizarStatusPush();
     $("contaOverlay").classList.add("aberto");
   }
   function fecharConta(){ $("contaOverlay").classList.remove("aberto"); }
@@ -2431,6 +2468,196 @@
   $("sairConta").addEventListener("click", function(){
     fecharConta();
     sairDaConta();
+  });
+
+  // ---------- notificações push (iPhone instalado e Android) ----------
+  var pushAtivoNesteAparelho = false;
+  function pushSuportado(){
+    return "serviceWorker" in navigator && "PushManager" in window &&
+      "Notification" in window;
+  }
+  function ehIOS(){
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function appInstalado(){
+    return window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+  }
+  function urlBase64ParaUint8(base64){
+    var resto = "=".repeat((4 - base64.length % 4) % 4);
+    var b64 = (base64 + resto).replace(/-/g, "+").replace(/_/g, "/");
+    var bruto = window.atob(b64);
+    var saida = new Uint8Array(bruto.length);
+    for (var i = 0; i < bruto.length; i++) saida[i] = bruto.charCodeAt(i);
+    return saida;
+  }
+  function nomeAparelho(){
+    var ua = navigator.userAgent;
+    if (/iphone/i.test(ua)) return "iPhone";
+    if (/ipad/i.test(ua)) return "iPad";
+    if (/android/i.test(ua)) return "Android";
+    return "Computador";
+  }
+  function salvarSubscription(sub){
+    var dados = sub.toJSON();
+    return sb.from("push_subscriptions").upsert({
+      user_id: usuarioAtual.id,
+      endpoint: dados.endpoint,
+      p256dh: dados.keys.p256dh,
+      auth: dados.keys.auth,
+      aparelho: nomeAparelho(),
+      atualizado_em: new Date().toISOString()
+    }, { onConflict: "endpoint" }).then(function(res){
+      if (res.error) throw res.error;
+      pushAtivoNesteAparelho = true;
+    });
+  }
+  function assinarPush(){
+    return navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.getSubscription().then(function(existente){
+        if (existente) return existente;
+        return sb.rpc("push_chave_publica").then(function(res){
+          if (res.error || !res.data) throw new Error("chave");
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ParaUint8(res.data)
+          });
+        });
+      });
+    }).then(salvarSubscription);
+  }
+  function atualizarStatusPush(){
+    var status = $("pushStatus"), btnAtivar = $("ativarPush"),
+        btnTestar = $("testarPush"), btnDesativar = $("desativarPush");
+    if (!status) return;
+    btnAtivar.style.display = "none";
+    btnTestar.style.display = "none";
+    btnDesativar.style.display = "none";
+    if (!pushSuportado()) {
+      status.textContent = ehIOS() && !appInstalado()
+        ? "No iPhone, primeiro adicione o aplicativo à Tela de Início pelo Safari (Compartilhar → Adicionar à Tela de Início). Depois abra pelo ícone e ative aqui."
+        : "Este navegador não suporta notificações. No iPhone, abra pelo ícone do aplicativo instalado; no Android, pelo Chrome.";
+      return;
+    }
+    if (Notification.permission === "denied") {
+      status.textContent = "As notificações estão bloqueadas para este aplicativo. Libere nas configurações do aparelho e volte aqui.";
+      return;
+    }
+    if (pushAtivoNesteAparelho && Notification.permission === "granted") {
+      status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão concluída e filamento acabando.";
+      btnTestar.style.display = "";
+      btnDesativar.style.display = "block";
+      return;
+    }
+    status.textContent = "Pedido novo, impressão concluída e filamento acabando, mesmo com o aplicativo fechado.";
+    btnAtivar.style.display = "";
+  }
+  function atualizarAvisoPushInicio(){
+    var caixa = $("avisoPushInicio");
+    if (!caixa) return;
+    var mostrar = !!usuarioAtual && pushSuportado() && !pushAtivoNesteAparelho &&
+      Notification.permission !== "denied" &&
+      !localStorage.getItem("pa-push-dispensado");
+    if (!mostrar) { caixa.style.display = "none"; caixa.innerHTML = ""; return; }
+    caixa.style.display = "block";
+    caixa.innerHTML =
+      '<div class="alerta-estoque" style="display:flex;align-items:center;gap:10px">' +
+      '<span style="flex:1;min-width:0">🔔 Ative as notificações para saber de pedido novo e impressão pronta.</span>' +
+      '<button type="button" id="ativarPushInicio" class="btn btn-vermelho" style="flex:none;padding:8px 14px">Ativar</button>' +
+      '<button type="button" id="dispensarPushInicio" aria-label="Dispensar" ' +
+      'style="background:none;border:none;font-size:1.1rem;cursor:pointer;flex:none">×</button></div>';
+    $("ativarPushInicio").addEventListener("click", function(){ ativarNotificacoes(); });
+    $("dispensarPushInicio").addEventListener("click", function(){
+      localStorage.setItem("pa-push-dispensado", "1");
+      atualizarAvisoPushInicio();
+    });
+  }
+  function ativarNotificacoes(){
+    if (!sb || !usuarioAtual) return;
+    if (!pushSuportado()) { atualizarStatusPush(); return; }
+    Notification.requestPermission().then(function(permissao){
+      if (permissao !== "granted") {
+        avisoConta("pushAviso", "Permissão não concedida. Sem ela o aparelho não mostra os avisos.");
+        atualizarStatusPush(); atualizarAvisoPushInicio();
+        return;
+      }
+      return assinarPush().then(function(){
+        avisoConta("pushAviso", "Notificações ativadas neste aparelho.", true);
+        atualizarStatusPush(); atualizarAvisoPushInicio();
+      });
+    }).catch(function(){
+      avisoConta("pushAviso", "Não consegui ativar agora. Confira a internet e tente de novo.");
+    });
+  }
+  // Com permissão já concedida, garante a subscription salva (ex.: trocou de
+  // aparelho ou o navegador renovou). Sem permissão, não pede nada sozinho.
+  function sincronizarPush(){
+    if (!sb || !usuarioAtual || !pushSuportado() ||
+        Notification.permission !== "granted") {
+      pushAtivoNesteAparelho = false;
+      atualizarAvisoPushInicio();
+      return;
+    }
+    assinarPush().then(function(){
+      atualizarStatusPush(); atualizarAvisoPushInicio();
+    }).catch(function(){ atualizarAvisoPushInicio(); });
+  }
+  function chamarApiPush(corpo){
+    if (!sb) return Promise.reject(new Error("sem banco"));
+    return sb.auth.getSession().then(function(res){
+      var sessao = res.data && res.data.session;
+      if (!sessao) throw new Error("sem sessão");
+      return fetch("/api/push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + sessao.access_token
+        },
+        body: JSON.stringify(corpo)
+      });
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(dados){
+        if (!r.ok) throw new Error(dados.erro || "push");
+        return dados;
+      });
+    });
+  }
+  // Gatilho de aviso do aplicativo; falha de push nunca trava o fluxo.
+  function dispararPush(aviso){
+    chamarApiPush({
+      acao: "enviar", titulo: aviso.titulo, corpo: aviso.corpo,
+      aba: aviso.aba, tag: aviso.tag, evento: aviso.evento
+    }).catch(function(){});
+  }
+  $("ativarPush").addEventListener("click", ativarNotificacoes);
+  $("testarPush").addEventListener("click", function(){
+    var btn = this;
+    btn.disabled = true; btn.textContent = "Enviando...";
+    chamarApiPush({ acao: "teste" }).then(function(r){
+      avisoConta("pushAviso", r.enviadas
+        ? "Teste enviado para " + r.enviadas + (r.enviadas === 1 ? " aparelho." : " aparelhos.")
+        : "Nenhum aparelho recebeu. Ative as notificações e tente de novo.", !!r.enviadas);
+    }).catch(function(){
+      avisoConta("pushAviso", "Não consegui enviar o teste agora.");
+    }).finally(function(){ btn.disabled = false; btn.textContent = "Testar notificação"; });
+  });
+  $("desativarPush").addEventListener("click", function(){
+    navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.getSubscription();
+    }).then(function(sub){
+      if (!sub) return null;
+      var endpoint = sub.endpoint;
+      return sub.unsubscribe().then(function(){
+        return sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
+      });
+    }).then(function(){
+      pushAtivoNesteAparelho = false;
+      avisoConta("pushAviso", "Notificações desativadas neste aparelho.", true);
+      atualizarStatusPush(); atualizarAvisoPushInicio();
+    }).catch(function(){
+      avisoConta("pushAviso", "Não consegui desativar agora.");
+    });
   });
 
   // olhinhos de senha (regra permanente: todo campo de senha/token tem olhinho)
@@ -2561,6 +2788,16 @@
   document.querySelectorAll("[data-ir]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-ir")); });
   });
+  // toque na notificação: abre já na aba do aviso (/?aba=pedidos etc.)
+  var abaDoLink = new URLSearchParams(window.location.search).get("aba");
+  if (abaDoLink && NOMES_ABAS[abaDoLink]) mostrarAba(abaDoLink);
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", function(e){
+      var dados = e.data || {};
+      if (dados.tipo === "abrir-aba" && NOMES_ABAS[dados.aba]) mostrarAba(dados.aba);
+      if (dados.tipo === "push-mudou") sincronizarPush();
+    });
+  }
   // menu "Mais" do celular (Catálogo, Impressoras, Estoque e Caixa)
   $("abrirMais").addEventListener("click", function(){
     $("maisOverlay").classList.add("aberto");

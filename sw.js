@@ -1,5 +1,6 @@
-// Service worker da Print Art — app shell em cache, HTML sempre da rede primeiro.
-var CACHE = "print-art-v1";
+// Service worker da Print Art — app shell em cache, HTML sempre da rede
+// primeiro, e notificações push (pedido novo, impressão pronta, filamento).
+var CACHE = "print-art-v2";
 var SHELL = [
   "/",
   "/index.html",
@@ -59,5 +60,57 @@ self.addEventListener("fetch", function (event) {
       }).catch(function () { return cached; });
       return cached || network;
     })
+  );
+});
+
+// ---------- notificações push ----------
+self.addEventListener("push", function (event) {
+  var dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch (e) { dados = {}; }
+  var titulo = dados.titulo || "Print Art";
+  var aba = dados.aba || "inicio";
+  event.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: dados.corpo || "",
+      icon: "/api/icon?size=192",
+      badge: "/api/icon?size=192",
+      tag: dados.tag || "print-art",
+      renotify: true,
+      data: { aba: aba, url: "/?aba=" + encodeURIComponent(aba) }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var dados = event.notification.data || {};
+  var aba = dados.aba || "inicio";
+  var url = dados.url || "/?aba=" + encodeURIComponent(aba);
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (janelas) {
+      for (var i = 0; i < janelas.length; i++) {
+        var janela = janelas[i];
+        if (new URL(janela.url).origin === self.location.origin && "focus" in janela) {
+          janela.postMessage({ tipo: "abrir-aba", aba: aba });
+          return janela.focus();
+        }
+      }
+      return clients.openWindow(url);
+    })
+  );
+});
+
+// Se o navegador trocar a subscription, avisa o app para salvar a nova.
+self.addEventListener("pushsubscriptionchange", function (event) {
+  var opcoes = event.oldSubscription && event.oldSubscription.options;
+  event.waitUntil(
+    self.registration.pushManager.subscribe(opcoes || { userVisibleOnly: true })
+      .then(function () {
+        return clients.matchAll({ type: "window", includeUncontrolled: true });
+      })
+      .then(function (janelas) {
+        janelas.forEach(function (j) { j.postMessage({ tipo: "push-mudou" }); });
+      })
+      .catch(function () {})
   );
 });
