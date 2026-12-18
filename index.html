@@ -897,7 +897,7 @@
   function atualizarUsuario(user){
     usuarioAtual = user || null;
     $("barraUsuario").style.display = usuarioAtual ? "flex" : "none";
-    if (usuarioAtual) $("usuarioEmail").textContent = (usuarioAtual.email || "").replace(/@printart\.local$/, "");
+    if (usuarioAtual) $("usuarioEmail").textContent = (usuarioAtual.email || "") === "contato.printartoficial@gmail.com" ? "printart" : (usuarioAtual.email || "");
     mostrarLogin(!usuarioAtual && !!sb);
     if (usuarioAtual) carregarHistoricoBanco();
   }
@@ -911,7 +911,7 @@
     var usuario = $("loginUsuario").value.trim().toLowerCase().replace(/\s+/g, "");
     var senha = $("loginSenha").value;
     if (!usuario || !senha) { erroLogin("Preencha usuário e senha."); return; }
-    var email = usuario.indexOf("@") >= 0 ? usuario : usuario + "@printart.local";
+    var email = usuario.indexOf("@") >= 0 ? usuario : (usuario === "printart" ? "contato.printartoficial@gmail.com" : usuario + "@printart.local");
     var btn = $("entrar");
     btn.disabled = true; btn.textContent = "Entrando...";
     sb.auth.signInWithPassword({ email: email, password: senha })
