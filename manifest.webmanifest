@@ -1,0 +1,32 @@
+{
+  "background_color": "#111113",
+  "description": "Calculadora de custo, orçamentos, estoque de filamentos e caixa da Print Art.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/api/icon?size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/icon?size=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/api/icon?size=maskable",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Print Art",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Print Art",
+  "start_url": "/",
+  "theme_color": "#111113"
+}

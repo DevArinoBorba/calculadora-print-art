@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calculadora Print Art — Custo de Impressão 3D</title>
 <meta name="description" content="Calculadora de custo e preço de impressão 3D da Print Art. Cole o link do MakerWorld e calcule na hora.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#111113">
+<link rel="icon" type="image/png" sizes="192x192" href="/api/icon?size=192">
+<link rel="apple-touch-icon" href="/api/icon?size=180">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Print Art">
 <style>
   :root{
     --preto:#111113; --preto2:#1c1c1f; --branco:#ffffff; --cinza:#f4f4f5;
@@ -1677,6 +1685,49 @@
   renderCaixa();
   renderHistorico();
   calcular();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("/sw.js").catch(function(){});
+    });
+  }
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferred = e;
+    if (localStorage.getItem("pa-instalar-dispensado")) return;
+    var bar = document.createElement("div");
+    bar.id = "instalarBar";
+    bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:84px;z-index:999;" +
+      "background:#111113;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:14px;" +
+      "padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 36px rgba(0,0,0,.45);" +
+      "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto";
+    bar.innerHTML =
+      '<img src="/api/icon?size=192" alt="" style="width:40px;height:40px;border-radius:10px;flex:none">' +
+      '<div style="flex:1;min-width:0"><strong style="display:block;font-size:.95rem">Instalar aplicativo</strong>' +
+      '<span style="font-size:.82rem;color:#c9c9cf">Print Art na tela inicial, em tela cheia</span></div>' +
+      '<button id="instalarBtn" style="background:#d90429;color:#fff;border:none;border-radius:10px;' +
+      'padding:10px 14px;font-weight:700;cursor:pointer;flex:none">Instalar</button>' +
+      '<button id="instalarX" aria-label="Dispensar" style="background:none;color:#c9c9cf;border:none;' +
+      'font-size:1.15rem;cursor:pointer;flex:none;padding:4px">×</button>';
+    document.body.appendChild(bar);
+    document.getElementById("instalarBtn").addEventListener("click", function(){
+      bar.remove();
+      if (deferred) { deferred.prompt(); deferred = null; }
+    });
+    document.getElementById("instalarX").addEventListener("click", function(){
+      localStorage.setItem("pa-instalar-dispensado", "1");
+      bar.remove();
+    });
+  });
+  window.addEventListener("appinstalled", function(){
+    var bar = document.getElementById("instalarBar");
+    if (bar) bar.remove();
+  });
 })();
 </script>
 </body>
