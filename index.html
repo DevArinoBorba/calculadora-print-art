@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Calculadora Print Art — Custo de Impressão 3D</title>
 <meta name="description" content="Calculadora de custo e preço de impressão 3D da Print Art. Cole o link do MakerWorld e calcule na hora.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -556,6 +556,88 @@
     .sidebar .logo-simbolo{width:50px; height:50px;}
     .sidebar .marca-nome{font-size:1.42rem;}
   }
+
+  /* ===== revisão de qualidade (skills Emil Kowalski) ===== */
+  :root{--ease-out:cubic-bezier(0.23,1,0.32,1); --ease-in-out:cubic-bezier(0.77,0,0.175,1);}
+  html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; overscroll-behavior:none;}
+  body{min-height:100vh; min-height:100dvh;}
+  .layout{min-height:100vh; min-height:100dvh;}
+  @media (min-width:900px){ .sidebar{height:100vh; height:100dvh;} }
+  button,a,[role="button"],summary,.mini-clicavel,.imp-faixa{touch-action:manipulation;}
+  button,[role="button"],.tabbar button,.sidebar nav button,.mais-grade button,.filtros button,
+  .margens button,.tipo-toggle button,.cat-ativo-linha{
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+  /* zoom do iOS ao focar: nenhum campo abaixo de 16px no toque */
+  @media (pointer:coarse){
+    input,textarea,select{font-size:16px !important;}
+  }
+  /* hover só onde existe mouse de verdade (sem grudar no toque) */
+  @media (hover:none), (pointer:coarse){
+    .btn-vermelho:hover,.btn-verde:hover{filter:none;}
+    .btn-preto:hover{background:var(--preto);}
+    .olho-senha:hover{color:var(--muted); background:none;}
+    .sidebar .rodape-usuario .conta-btn:hover{background:none;}
+  }
+  /* resposta ao toque: todo botão afunda um pouquinho, rápido e com curva forte */
+  .btn{transition:filter 150ms ease, transform 140ms var(--ease-out), background-color 150ms ease;}
+  .btn:active{transform:scale(.97);}
+  .tabbar button,.sidebar nav button,.mais-grade button,.filtros button,.margens button,
+  .tipo-toggle button,.fil-acoes button,.cat-acoes button,.pedido-acoes button,
+  .btn-aprovar,.btn-estornar,.btn-pagar-hist,.rel-mes button,.hist-item,.mini-clicavel{
+    transition:transform 140ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;}
+  .tabbar button:active,.mais-grade button:active,.filtros button:active,.margens button:active,
+  .tipo-toggle button:active,.fil-acoes button:active,.cat-acoes button:active,
+  .pedido-acoes button:active,.btn-aprovar:active,.btn-estornar:active,.btn-pagar-hist:active,
+  .rel-mes button:active:not(:disabled),.hist-item:active,.mini-clicavel:active{transform:scale(.97);}
+  .sidebar nav button:active{transform:scale(.98);}
+  button:focus-visible,a:focus-visible,[role="button"]:focus-visible,summary:focus-visible{
+    outline:2px solid var(--vermelho); outline-offset:2px;}
+  input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(217,4,41,.16);}
+  /* barras: curva certa, sem ease-in */
+  .imp-barra>div{transition:width 600ms var(--ease-out);}
+  .barra-nivel div,.rel-barra>div{transition:width 400ms var(--ease-out);}
+  /* entrada do menu Mais e das caixas de login/conta: sobe do lugar certo, sem scale(0) */
+  .mais-overlay.aberto{animation:pa-fundo 200ms ease;}
+  .mais-overlay.aberto .mais-caixa{animation:pa-folha 280ms cubic-bezier(0.32,0.72,0,1);}
+  .login-overlay.aberto{animation:pa-fundo 200ms ease;}
+  .login-overlay.aberto .login-caixa{animation:pa-caixa 240ms var(--ease-out);}
+  @keyframes pa-fundo{from{opacity:0;}}
+  @keyframes pa-folha{from{transform:translateY(100%);}}
+  @keyframes pa-caixa{from{opacity:0; transform:scale(.96) translateY(8px);}}
+  .conta-caixa{max-height:92vh; max-height:92dvh; overscroll-behavior:contain;}
+  .topbar{padding-top:calc(12px + env(safe-area-inset-top,0px));
+    padding-left:calc(16px + env(safe-area-inset-left,0px));
+    padding-right:calc(16px + env(safe-area-inset-right,0px));}
+  /* nomes e valores extremos não estouram o cartão */
+  .pedido-nome,.fil-nome,.cat-nome,.modelo .nome,.imp-nome,.imp-arquivo{
+    min-width:0; overflow-wrap:anywhere;}
+  .pedido-topo>div:first-child,.fil-topo>div:first-child{min-width:0;}
+  .cat-desc,.hist-item .detalhe,.pedido-detalhe,.fil-detalhe,.cx-item .detalhe{overflow-wrap:anywhere;}
+  .cat-desc{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  .resumo .valor,.preco .valor,.canal .valor,.rel-item .valor,.preco-principal .valor{
+    overflow-wrap:anywhere; font-variant-numeric:tabular-nums;}
+  .hist-item .nome,.cx-item .desc,.rel-linha-topo .nome{min-width:0;}
+  .imp-estado{flex:none;}
+  .imp-topo>div:nth-child(2){min-width:0;}
+  .cor-info{min-width:0;}
+  .cor-info .cor-nome{overflow-wrap:anywhere;}
+  @media (max-width:380px){
+    .imp-progresso{flex-wrap:wrap;}
+    .cor-linha{flex-wrap:wrap;}
+    .cor-info{max-width:none; flex:1;}
+    .cor-linha select{flex:1 1 100%;}
+  }
+  /* quem prefere menos movimento: mantém cor/opacidade, tira deslocamento e loops */
+  @media (prefers-reduced-motion:reduce){
+    .imp-estado.imprimindo::before,.imp-barra.ativa>div{animation:none;}
+    .mais-overlay.aberto .mais-caixa,.login-overlay.aberto .login-caixa{animation:pa-fundo 200ms ease;}
+    .btn:active,.tabbar button:active,.mais-grade button:active,.filtros button:active,
+    .margens button:active,.tipo-toggle button:active,.fil-acoes button:active,
+    .cat-acoes button:active,.pedido-acoes button:active,.btn-aprovar:active,
+    .btn-estornar:active,.btn-pagar-hist:active,.rel-mes button:active,
+    .hist-item:active,.mini-clicavel:active,.sidebar nav button:active{transform:none;}
+    .imp-barra>div,.barra-nivel div,.rel-barra>div{transition:none;}
+  }
 </style>
 </head>
 <body>
@@ -668,15 +750,15 @@
     <div class="row">
       <div>
         <label for="horas">Horas</label>
-        <input type="number" id="horas" min="0" step="1" value="1">
+        <input inputmode="numeric" type="number" id="horas" min="0" step="1" value="1">
       </div>
       <div>
         <label for="minutos">Minutos</label>
-        <input type="number" id="minutos" min="0" max="59" step="1" value="30">
+        <input inputmode="numeric" type="number" id="minutos" min="0" max="59" step="1" value="30">
       </div>
       <div>
         <label for="gramas">Filamento (g)</label>
-        <input type="number" id="gramas" min="0" step="0.1" value="56">
+        <input inputmode="decimal" type="number" id="gramas" min="0" step="0.1" value="56">
       </div>
     </div>
     <div style="margin-top:14px" id="filamentoUnicoWrap">
@@ -694,35 +776,35 @@
       <div class="params">
         <div>
           <label for="precoRolo">Preço do rolo (R$)</label>
-          <input type="number" id="precoRolo" min="0" step="1" value="100">
+          <input inputmode="numeric" type="number" id="precoRolo" min="0" step="1" value="100">
         </div>
         <div>
           <label for="pesoRolo">Peso do rolo (g)</label>
-          <input type="number" id="pesoRolo" min="1" step="50" value="1000">
+          <input inputmode="numeric" type="number" id="pesoRolo" min="1" step="50" value="1000">
         </div>
         <div>
           <label for="tarifa">Energia (R$/kWh)</label>
-          <input type="number" id="tarifa" min="0" step="0.01" value="1">
+          <input inputmode="decimal" type="number" id="tarifa" min="0" step="0.01" value="1">
         </div>
         <div>
           <label for="potencia">Potência (W)</label>
-          <input type="number" id="potencia" min="0" step="10" value="120">
+          <input inputmode="numeric" type="number" id="potencia" min="0" step="10" value="120">
         </div>
         <div>
           <label for="valorImpressora">Valor da impressora (R$)</label>
-          <input type="number" id="valorImpressora" min="0" step="50" value="2000">
+          <input inputmode="numeric" type="number" id="valorImpressora" min="0" step="50" value="2000">
         </div>
         <div>
           <label for="vidaUtil">Vida útil (horas)</label>
-          <input type="number" id="vidaUtil" min="1" step="100" value="4000">
+          <input inputmode="numeric" type="number" id="vidaUtil" min="1" step="100" value="4000">
         </div>
         <div>
           <label for="falha">Taxa de falha (%)</label>
-          <input type="number" id="falha" min="0" step="1" value="8">
+          <input inputmode="numeric" type="number" id="falha" min="0" step="1" value="8">
         </div>
         <div>
           <label for="embalagem">Embalagem (R$)</label>
-          <input type="number" id="embalagem" min="0" step="0.5" value="2">
+          <input inputmode="decimal" type="number" id="embalagem" min="0" step="0.5" value="2">
         </div>
         <div class="full">
           <button class="link-btn" type="button" id="restaurar">Restaurar padrões</button>
@@ -761,7 +843,7 @@
     </div>
     <div class="margem-custom">
       <label for="margemCustom">Ou margem personalizada (%)</label>
-      <input type="number" id="margemCustom" min="0" step="5" placeholder="Ex.: 120">
+      <input inputmode="numeric" type="number" id="margemCustom" min="0" step="5" placeholder="Ex.: 120">
     </div>
     <div class="preco-principal">
       <div class="rotulo" id="precoPrincipalRotulo">Preço de venda · margem de 100%</div>
@@ -778,25 +860,25 @@
     <div class="row">
       <div>
         <label for="quantidade">Quantidade de peças</label>
-        <input type="number" id="quantidade" min="1" step="1" value="1">
+        <input inputmode="numeric" type="number" id="quantidade" min="1" step="1" value="1">
       </div>
       <div>
         <label for="taxaCartao">Taxa do cartão (%)</label>
-        <input type="number" id="taxaCartao" min="0" max="90" step="0.5" value="5">
+        <input inputmode="decimal" type="number" id="taxaCartao" min="0" max="90" step="0.5" value="5">
       </div>
       <div>
         <label for="entrega">Entrega (R$)</label>
-        <input type="number" id="entrega" min="0" step="1" value="0">
+        <input inputmode="numeric" type="number" id="entrega" min="0" step="1" value="0">
       </div>
     </div>
     <div class="row" style="margin-top:12px">
       <div>
         <label for="desc5">Desconto a partir de 5 peças (%)</label>
-        <input type="number" id="desc5" min="0" max="90" step="1" value="5">
+        <input inputmode="numeric" type="number" id="desc5" min="0" max="90" step="1" value="5">
       </div>
       <div>
         <label for="desc10">Desconto a partir de 10 peças (%)</label>
-        <input type="number" id="desc10" min="0" max="90" step="1" value="10">
+        <input inputmode="numeric" type="number" id="desc10" min="0" max="90" step="1" value="10">
       </div>
     </div>
     <p class="kit-resumo" id="kitResumo"></p>
@@ -931,12 +1013,12 @@
         </div>
         <div class="campo">
           <label for="filPeso">Peso do rolo (g)</label>
-          <input type="number" id="filPeso" min="1" step="50" value="1000">
+          <input inputmode="numeric" type="number" id="filPeso" min="1" step="50" value="1000">
         </div>
       </div>
       <div class="campo">
         <label for="filPreco">Preço pago (R$) — só registro, o custo segue R$ 100/rolo</label>
-        <input type="number" id="filPreco" min="0" step="0.01" placeholder="Ex.: 74,90">
+        <input inputmode="decimal" type="number" id="filPreco" min="0" step="0.01" placeholder="Ex.: 74,90">
       </div>
       <div class="botoes">
         <button class="btn btn-vermelho" id="salvarFilamento" type="button" style="margin-top:0">Salvar filamento</button>
@@ -998,7 +1080,7 @@
             <option>Outro</option>
           </select></div>
         <div><label for="cxValor">Valor (R$)</label>
-          <input type="number" id="cxValor" min="0" step="0.01" placeholder="Ex.: 50,00"></div>
+          <input inputmode="decimal" type="number" id="cxValor" min="0" step="0.01" placeholder="Ex.: 50,00"></div>
         <div><label for="cxData">Data</label>
           <input type="date" id="cxData"></div>
       </div>
