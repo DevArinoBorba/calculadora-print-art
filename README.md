@@ -118,15 +118,31 @@ usuário autenticado lê e escreve; acesso anônimo é negado.
   página para repor (destaque maior abaixo de 150 g).
 - **Ajustar peso** serve para corrigir o restante depois de pesar o rolo.
 
-## Abas: Início, Calculadora, Orçamentos, Estoque e Caixa
+## Abas: Início, Calculadora, Orçamentos, Pedidos, Estoque e Caixa
 
-O aplicativo é organizado em 5 abas (barra embaixo no celular, menu lateral no
-computador): **Início** (painel com alerta de filamento acabando, resumo do mês
-e orçamentos pendentes), **Calculadora** (a calculadora completa), **Orçamentos**
-(pendentes/aprovados, aprovar desconta do estoque), **Estoque** (filamentos com
-barra de nível; preço pago é só registro, custo fixo de R$ 100/rolo) e **Caixa**
-(lançamentos do mês, saldo, entrada/saída manual). Ao aprovar um orçamento, a
-venda entra automaticamente no caixa; ao estornar, a entrada é removida.
+O aplicativo é organizado em 6 abas (barra embaixo no celular, menu lateral no
+computador): **Início** (painel com alerta de filamento acabando, resumo do mês,
+pedidos na fila, valores a receber e orçamentos pendentes), **Calculadora**
+(a calculadora completa, com nome e WhatsApp do cliente opcionais — o botão
+Enviar no WhatsApp abre direto na conversa do cliente quando o número está
+preenchido), **Orçamentos** (pendentes/aprovados, aprovar desconta do estoque),
+**Pedidos** (fila de produção), **Estoque** (filamentos com barra de nível;
+preço pago é só registro, custo fixo de R$ 100/rolo) e **Caixa** (lançamentos
+do mês, saldo, entrada/saída manual).
+
+## Pedidos, sinal e pagamentos
+
+Ao aprovar um orçamento, ele vira **pedido** na aba Pedidos, com status
+**na fila → imprimindo → pronto → entregue**, prazo de entrega editável
+(ordenado por prazo, com aviso de atraso) e soma das horas de impressão da
+fila. Estornar a aprovação tira o pedido da fila.
+
+No caixa **só entra o que foi pago**: ao aprovar, o aplicativo pergunta se
+recebeu sinal (sugere metade do total); depois, o botão **Registrar
+pagamento** (em Pedidos ou em Orçamentos) lança o restante. Cada pagamento
+vira uma entrada no caixa vinculada ao orçamento; o pedido mostra
+"pago R$ X · falta R$ Y" (ou "✓ Pago"). Estornar remove os pagamentos do
+caixa, e excluir um lançamento vinculado no Caixa ajusta o valor pago.
 
 ## Minha conta
 

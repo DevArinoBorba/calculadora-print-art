@@ -44,7 +44,7 @@
   .card h2{font-size:1rem; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
   .card h2::before{content:""; width:10px; height:10px; border-radius:3px; background:var(--vermelho); flex:none;}
   label{display:block; font-size:.82rem; font-weight:600; color:var(--muted); margin-bottom:6px;}
-  input[type="text"],input[type="url"],input[type="number"],input[type="email"],input[type="password"]{
+  input[type="text"],input[type="url"],input[type="number"],input[type="email"],input[type="password"],input[type="tel"]{
     width:100%; padding:12px 14px; border:1.5px solid var(--borda); border-radius:12px;
     font-size:1rem; background:var(--cinza); color:var(--texto); outline:none;
   }
@@ -215,6 +215,36 @@
   .hist-cores span{display:inline-flex; align-items:center; gap:4px; font-size:.72rem; color:var(--muted); font-weight:700;}
   .hist-cores i{width:12px; height:12px; border-radius:50%; border:1px solid var(--borda); display:inline-block;}
   .hist-bloco .hist-item{margin-bottom:0;}
+  .tabbar button{font-size:.6rem;}
+  .selo-producao{display:inline-block; font-size:.68rem; font-weight:800; border-radius:6px;
+    padding:2px 7px; margin-left:6px; vertical-align:1px; color:#fff; background:#6b6b72;}
+  .selo-producao.imprimindo{background:#f0a500;}
+  .selo-producao.pronto{background:#1faa55;}
+  .selo-producao.entregue{background:var(--preto);}
+  .pagamento-linha{font-size:.84rem; font-weight:700; margin-top:5px;}
+  .pagamento-linha .falta{color:var(--vermelho-escuro);}
+  .pagamento-linha .pago{color:#1faa55;}
+  .pedido-item{background:var(--cinza); border:1.5px solid var(--borda); border-radius:14px;
+    padding:12px 14px; margin-bottom:10px;}
+  .pedido-item.atrasado{border-color:#f6c6d0; background:#fff5f7;}
+  .pedido-topo{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .pedido-nome{font-weight:800; line-height:1.3;}
+  .pedido-detalhe{font-size:.82rem; color:var(--muted); margin-top:3px; line-height:1.5;}
+  .pedido-valor{font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .pedido-acoes{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;}
+  .pedido-acoes .btn-avancar{flex:1; min-width:140px; border:none; background:var(--preto); color:#fff;
+    font-weight:800; border-radius:10px; padding:11px 8px; cursor:pointer; font-size:.9rem; font-family:inherit;}
+  .pedido-acoes .btn-pagar{flex:1; min-width:140px; border:none; background:#1faa55; color:#fff;
+    font-weight:800; border-radius:10px; padding:11px 8px; cursor:pointer; font-size:.9rem; font-family:inherit;}
+  .pedido-acoes .btn-voltar{border:1.5px solid var(--borda); background:#fff; color:var(--muted);
+    font-weight:700; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:.85rem; font-family:inherit;}
+  .pedido-prazo{display:flex; align-items:center; gap:8px; margin-top:10px;}
+  .pedido-prazo label{margin:0; white-space:nowrap;}
+  .pedido-prazo input{flex:1; min-width:0; padding:9px 11px; font-size:.92rem;}
+  .pedido-prazo .atraso{color:var(--vermelho-escuro); font-weight:800; font-size:.82rem; white-space:nowrap;}
+  .btn-pagar-hist{flex:1; border:none; background:#1faa55; color:#fff; font-weight:800;
+    border-radius:10px; padding:10px 6px; cursor:pointer; font-size:.9rem; font-family:inherit;}
+  .mini-clicavel{cursor:pointer;}
 
   /* ===== layout com abas (mockups aprovados) ===== */
   body{background:#f4f4f5; background-image:none;}
@@ -363,7 +393,9 @@
       <button type="button" data-aba="inicio" class="ativo"><span class="ico">⌂</span>Início</button>
       <button type="button" data-aba="calcular"><span class="ico">🧮</span>Calculadora</button>
       <button type="button" data-aba="orcamentos"><span class="ico">🧾</span>Orçamentos<span class="selo" id="seloPendentesSide" style="display:none"></span></button>
-      <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
+      <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosSide" style="display:none"></span></button>
+      <button type="button" data-aba="pedidos"><span class="ico">📦</span>Pedidos<span class="selo" id="seloPedidosTab" style="display:none"></span></button>
+  <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
     </nav>
     <div class="rodape-usuario">
@@ -397,6 +429,12 @@
       <div class="mini"><div class="rotulo">Filamentos em estoque</div>
         <div class="valor" id="resumoEstoque">—</div>
         <div class="detalhe" id="resumoEstoqueDetalhe"></div></div>
+      <div class="mini mini-clicavel" data-ir="pedidos" role="button" tabindex="0"><div class="rotulo">Pedidos na fila</div>
+        <div class="valor" id="resumoPedidos">—</div>
+        <div class="detalhe" id="resumoPedidosDetalhe"></div></div>
+      <div class="mini mini-clicavel" data-ir="pedidos" role="button" tabindex="0"><div class="rotulo">A receber</div>
+        <div class="valor" id="resumoReceber" style="color:var(--vermelho-escuro)">—</div>
+        <div class="detalhe" id="resumoReceberDetalhe"></div></div>
     </div>
     <div class="grade-desktop">
       <section class="card">
@@ -434,6 +472,16 @@
     <div style="margin-bottom:14px">
       <label for="nomeProduto">Nome do produto (opcional)</label>
       <input type="text" id="nomeProduto" placeholder="Ex.: Decoração Feliz Natal" autocomplete="off">
+    </div>
+    <div class="row" style="margin-bottom:14px">
+      <div>
+        <label for="clienteNome">Cliente (opcional)</label>
+        <input type="text" id="clienteNome" placeholder="Ex.: Maria" autocomplete="off">
+      </div>
+      <div>
+        <label for="clienteWhats">WhatsApp do cliente (opcional)</label>
+        <input type="tel" id="clienteWhats" placeholder="Ex.: 67 99999-0000" autocomplete="off" inputmode="tel">
+      </div>
     </div>
     <div class="row">
       <div>
@@ -592,6 +640,28 @@
     </div>
   </section>
 
+  </section>
+
+  <section class="painel" id="painel-pedidos">
+    <div class="resumo" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="mini"><div class="rotulo">Na fila + imprimindo</div>
+        <div class="valor" id="pedidosAtivos">—</div>
+        <div class="detalhe" id="pedidosAtivosDetalhe"></div></div>
+      <div class="mini"><div class="rotulo">Horas de impressão</div>
+        <div class="valor" id="pedidosHoras">—</div>
+        <div class="detalhe">soma da fila</div></div>
+      <div class="mini"><div class="rotulo">A receber</div>
+        <div class="valor" id="pedidosReceber" style="color:var(--vermelho-escuro)">—</div>
+        <div class="detalhe" id="pedidosReceberDetalhe"></div></div>
+    </div>
+    <section class="card">
+      <div class="hist-topo"><h2>Fila de produção</h2></div>
+      <div id="pedidosLista"></div>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Entregues</h2></div>
+      <div id="pedidosEntregues"></div>
+    </section>
   </section>
 
   <section class="painel" id="painel-estoque">
@@ -1090,6 +1160,10 @@
       margem: row.margem, precoVenda: row.preco_venda,
       qtd: row.quantidade || 1, kitTotal: d.kitTotal || null, data: row.criado_em,
       status: row.status || 'orcamento', filamentoId: row.filamento_id || null,
+      clienteNome: row.cliente_nome || "", clienteWhats: row.cliente_whatsapp || "",
+      producaoStatus: row.producao_status || null,
+      prazoEntrega: row.prazo_entrega || "",
+      valorPago: parseFloat(row.valor_pago) || 0,
       cores: Array.isArray(d.cores) ? d.cores : []
     };
   }
@@ -1105,6 +1179,25 @@
       .catch(function(){});
   }
   var filtroHist = "pendentes";
+  var ROTULOS_PRODUCAO = { na_fila:"NA FILA", imprimindo:"IMPRIMINDO",
+    pronto:"PRONTO", entregue:"ENTREGUE" };
+  function faltaOrcamento(item){
+    return Math.max(Math.round((valorOrcamento(item) - (item.valorPago || 0)) * 100) / 100, 0);
+  }
+  function htmlPagamento(item){
+    if (item.status !== "aprovado") return "";
+    var falta = faltaOrcamento(item);
+    if (falta <= 0.005) return '<div class="pagamento-linha"><span class="pago">✓ Pago ' +
+      brl(item.valorPago || 0) + '</span></div>';
+    return '<div class="pagamento-linha">' +
+      ((item.valorPago || 0) > 0 ? '<span class="pago">Pago ' + brl(item.valorPago) + '</span> · ' : "") +
+      '<span class="falta">falta ' + brl(falta) + '</span></div>';
+  }
+  function htmlCliente(item){
+    if (!item.clienteNome && !item.clienteWhats) return "";
+    return "<br>👤 " + esc(item.clienteNome || "Cliente") +
+      (item.clienteWhats ? " · " + esc(item.clienteWhats) : "");
+  }
   function htmlItemOrcamento(item, i){
       var data = new Date(item.data);
       var dataTxt = isNaN(data) ? "" :
@@ -1117,15 +1210,21 @@
       var consumo = Math.round((item.gramas || 0) * (item.qtd || 1) * 10) / 10;
       var acao = item.id
         ? '<div class="hist-acoes">' + (aprovado
-            ? '<button type="button" class="btn-estornar" data-estornar="' + i + '">Estornar aprovação (devolve ' + consumo + ' g)</button>'
+            ? '<button type="button" class="btn-estornar" data-estornar="' + i + '">Estornar aprovação (devolve ' + consumo + ' g)</button>' +
+              (faltaOrcamento(item) > 0.005
+                ? '<button type="button" class="btn-pagar-hist" data-pagar="' + i + '">Registrar pagamento</button>' : "")
             : '<button type="button" class="btn-aprovar" data-aprovar="' + i + '">Orçamento aprovado — descontar ' + consumo + ' g do estoque</button>') + '</div>'
         : '';
       return '<div class="hist-bloco"><div class="hist-item" data-i="' + i + '" role="button" tabindex="0">' + foto +
         '<div class="info"><div class="nome">' + esc(item.nome) +
-        (aprovado ? '<span class="selo-aprovado">APROVADO</span>' : '') + '</div>' +
+        (aprovado ? '<span class="selo-aprovado">APROVADO</span>' : '') +
+        (aprovado && item.producaoStatus
+          ? '<span class="selo-producao ' + item.producaoStatus + '">' +
+            (ROTULOS_PRODUCAO[item.producaoStatus] || "") + '</span>' : '') + '</div>' +
         '<div class="detalhe">' + esc(item.tempoTxt || "") + " · " + item.gramas + " g" +
         (item.qtd > 1 ? " · " + item.qtd + " peças" : "") +
-        "<br>" + dataTxt + '</div>' + htmlCoresHist(item) + '</div>' +
+        htmlCliente(item) +
+        "<br>" + dataTxt + '</div>' + htmlCoresHist(item) + htmlPagamento(item) + '</div>' +
         '<div class="preco-hist">' + brl(valorOrcamento(item)) + '</div>' +
         '<button type="button" class="hist-excluir" data-excluir="' + i +
         '" aria-label="Excluir do histórico">×</button></div>' + acao + '</div>';
@@ -1154,6 +1253,7 @@
       lista.innerHTML = pares.map(function(p){ return htmlItemOrcamento(p.item, p.i); }).join("");
     }
     renderInicio();
+    renderPedidos();
   }
   function salvarNoHistorico(){
     var r = calcular();
@@ -1175,6 +1275,9 @@
       qtd: r.qtd,
       kitTotal: r.kit,
       status: 'orcamento',
+      clienteNome: $("clienteNome").value.trim(),
+      clienteWhats: $("clienteWhats").value.trim(),
+      producaoStatus: null, prazoEntrega: "", valorPago: 0,
       filamentoId: $('filamentoSel').value || (coresModelo.length > 1 && coresModelo[0] ? coresModelo[0].filamentoId : null),
       cores: coresModelo.map(function(c){ return { color:c.color, material:c.material, grams:c.grams, filamentoId:c.filamentoId || null }; }),
       data: new Date().toISOString()
@@ -1194,6 +1297,8 @@
         preco_venda: item.precoVenda,
         margem: item.margem,
         quantidade: item.qtd,
+        cliente_nome: item.clienteNome || null,
+        cliente_whatsapp: item.clienteWhats || null,
         canal: "calculadora",
         filamento_id: item.filamentoId || null,
         dados: { precoPadrao: item.precoPadrao,
@@ -1208,6 +1313,8 @@
   }
   function carregarDoHistorico(item){
     $("nomeProduto").value = item.nome || "";
+    $("clienteNome").value = item.clienteNome || "";
+    $("clienteWhats").value = item.clienteWhats || "";
     $("link").value = item.link || "";
     $("quantidade").value = item.qtd || 1;
     modeloAtual = item.foto || item.nome
@@ -1241,6 +1348,8 @@
     var btnEstornar = e.target.closest("[data-estornar]");
     if (btnAprovar) { aprovarOrcamento(lerHistorico()[parseInt(btnAprovar.getAttribute("data-aprovar"), 10)], btnAprovar); return; }
     if (btnEstornar) { estornarOrcamento(lerHistorico()[parseInt(btnEstornar.getAttribute("data-estornar"), 10)], btnEstornar); return; }
+    var btnPagar = e.target.closest("[data-pagar]");
+    if (btnPagar) { registrarPagamento(lerHistorico()[parseInt(btnPagar.getAttribute("data-pagar"), 10)], btnPagar); return; }
     var excluir = e.target.closest("[data-excluir]");
     var hist = lerHistorico();
     if (excluir) {
@@ -1596,11 +1705,7 @@
             renderHistorico();
             return;
           }
-          registrarEntradaCaixa(item).then(function(){
-            carregarFilamentos();
-            carregarHistoricoBanco();
-            carregarCaixa();
-          });
+          aposAprovar(item);
         })
         .catch(function(){ btn.disabled = false; renderHistorico(); });
       return;
@@ -1631,37 +1736,86 @@
           renderHistorico();
           return;
         }
-        registrarEntradaCaixa(item).then(function(){
-          carregarFilamentos();
-          carregarHistoricoBanco();
-          carregarCaixa();
-        });
+        aposAprovar(item);
       })
       .catch(function(){ btn.disabled = false; renderHistorico(); });
   }
-  function registrarEntradaCaixa(item){
-    if (!sb || !usuarioAtual || !item.id) return Promise.resolve();
-    return sb.from("lancamentos_caixa").select("id").eq("orcamento_id", item.id).limit(1)
-      .then(function(res){
-        if (res.data && res.data.length) return null; // ja registrado, nao duplica
-        return sb.from("lancamentos_caixa").insert({
-          tipo: "entrada", categoria: "Venda",
-          descricao: "Venda: " + item.nome,
-          valor: Math.round(valorOrcamento(item) * 100) / 100,
-          orcamento_id: item.id
-        });
-      }).catch(function(){});
+  function aposAprovar(item){
+    // aprovado vira pedido na fila; no caixa so entra o que foi pago (sinal)
+    item.status = "aprovado";
+    if (!item.producaoStatus) item.producaoStatus = "na_fila";
+    var total = valorOrcamento(item);
+    var sugestao = Math.round(total / 2 * 100) / 100;
+    var entrada = window.prompt(
+      "Pedido criado na aba Pedidos!\nRecebeu algum sinal agora? " +
+      "Digite o valor pago (total " + brl(total) + ").\n" +
+      "Deixe 0 ou cancele se ainda não recebeu nada.",
+      String(sugestao).replace(".", ","));
+    var valor = entrada == null ? 0 :
+      parseFloat(String(entrada).replace(/[^0-9,.-]/g, "").replace(",", "."));
+    var fim = function(){
+      carregarFilamentos();
+      carregarHistoricoBanco();
+      carregarCaixa();
+      renderPedidos();
+    };
+    if (valor > 0) {
+      if (valor > total) valor = total;
+      sb.rpc("registrar_pagamento_orcamento", {
+        p_orcamento: item.id, p_valor: Math.round(valor * 100) / 100,
+        p_data: new Date().toISOString().slice(0, 10)
+      }).then(fim).catch(fim);
+    } else fim();
+  }
+  function registrarPagamento(item, btn){
+    if (!item || !item.id) return;
+    if (!sb || !usuarioAtual) { window.alert("Entre com seu usuário para registrar pagamento."); return; }
+    var falta = faltaOrcamento(item);
+    if (falta <= 0.005) { window.alert("Esse pedido já está pago."); return; }
+    var entrada = window.prompt(
+      "Registrar pagamento de " + item.nome +
+      (item.clienteNome ? " (" + item.clienteNome + ")" : "") +
+      "\nFalta " + brl(falta) + ". Quanto o cliente pagou?",
+      String(falta).replace(".", ","));
+    if (entrada == null) return;
+    var valor = parseFloat(String(entrada).replace(/[^0-9,.-]/g, "").replace(",", "."));
+    if (isNaN(valor) || valor <= 0) { window.alert("Valor inválido."); return; }
+    if (valor > falta + 0.01) {
+      if (!window.confirm("O valor é maior que o restante (" + brl(falta) +
+          "). Registrar só " + brl(falta) + "?")) return;
+      valor = falta;
+    }
+    var dataTxt = window.prompt("Data do pagamento (AAAA-MM-DD):",
+      new Date().toISOString().slice(0, 10));
+    if (dataTxt == null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataTxt.trim())) {
+      window.alert("Data inválida. Use o formato AAAA-MM-DD."); return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "Registrando..."; }
+    sb.rpc("registrar_pagamento_orcamento", {
+      p_orcamento: item.id, p_valor: Math.round(valor * 100) / 100,
+      p_data: dataTxt.trim()
+    }).then(function(res){
+      if (res.error) {
+        window.alert("Não consegui registrar o pagamento. Confira e tente de novo.");
+      }
+      carregarHistoricoBanco();
+      carregarCaixa();
+    }).catch(function(){
+      window.alert("Não consegui registrar o pagamento. Confira a internet.");
+      carregarHistoricoBanco();
+    });
   }
   function estornarOrcamento(item, btn){
     if (!item || !item.id) return;
-    if (!window.confirm("Estornar a aprovação? Os gramas voltam para o estoque e a entrada sai do caixa.")) return;
+    if (!window.confirm("Estornar a aprovação? Os gramas voltam para o estoque, o pedido sai da fila e os pagamentos saem do caixa.")) return;
     btn.disabled = true; btn.textContent = "Estornando...";
     sb.rpc("estornar_orcamento", { p_orcamento: item.id })
       .then(function(res){
         if (res.error) { btn.disabled = false; window.alert("Não consegui estornar. Tente de novo."); renderHistorico(); return; }
         sb.from("lancamentos_caixa").delete().eq("orcamento_id", item.id)
-          .then(function(){ carregarFilamentos(); carregarHistoricoBanco(); carregarCaixa(); })
-          .catch(function(){ carregarFilamentos(); carregarHistoricoBanco(); });
+          .then(function(){ carregarFilamentos(); carregarHistoricoBanco(); carregarCaixa(); renderPedidos(); })
+          .catch(function(){ carregarFilamentos(); carregarHistoricoBanco(); renderPedidos(); });
       })
       .catch(function(){ btn.disabled = false; renderHistorico(); });
   }
@@ -1679,7 +1833,8 @@
   function mensagemOrcamento(){
     var r = calcular();
     var linhas = [];
-    linhas.push("Olá! Segue o orçamento da *Print Art*:");
+    var cliente = $("clienteNome").value.trim();
+    linhas.push("Olá" + (cliente ? ", " + cliente : "") + "! Segue o orçamento da *Print Art*:");
     linhas.push("");
     linhas.push("*" + nomeAtual() + "*" +
       (r.qtd > 1 ? " — " + r.qtd + " peças" : ""));
@@ -1699,8 +1854,16 @@
     linhas.push("Qualquer dúvida, é só chamar. Obrigado!");
     return linhas.join("\n");
   }
+  function numeroWhats(txt){
+    var d = String(txt || "").replace(/\D/g, "");
+    if (!d) return "";
+    if (d.length === 10 || d.length === 11) d = "55" + d;
+    return d;
+  }
   $("orcamentoWhats").addEventListener("click", function(){
-    window.open("https://wa.me/?text=" + encodeURIComponent(mensagemOrcamento()), "_blank");
+    var numero = numeroWhats($("clienteWhats").value);
+    window.open("https://wa.me/" + numero + "?text=" +
+      encodeURIComponent(mensagemOrcamento()), "_blank");
   });
 
   ["horas","minutos","gramas","precoRolo","pesoRolo","tarifa",
@@ -1955,7 +2118,7 @@
 
   // ---------- navegação por abas ----------
   var NOMES_ABAS = { inicio:"Início", calcular:"Calculadora",
-    orcamentos:"Orçamentos", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
+    orcamentos:"Orçamentos", pedidos:"Pedidos", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
   function mostrarAba(aba){
     document.querySelectorAll(".painel").forEach(function(p){
       p.classList.toggle("ativo", p.id === "painel-" + aba);
@@ -2068,8 +2231,177 @@
     var l = lancamentos[parseInt(b.getAttribute("data-excluir-cx"), 10)];
     if (!l) return;
     if (!window.confirm("Excluir este lançamento do caixa?")) return;
-    sb.from("lancamentos_caixa").delete().eq("id", l.id)
-      .then(function(){ carregarCaixa(); }).catch(function(){});
+    sb.rpc("excluir_lancamento_caixa", { p_lancamento: l.id })
+      .then(function(){ carregarCaixa(); carregarHistoricoBanco(); })
+      .catch(function(){
+        sb.from("lancamentos_caixa").delete().eq("id", l.id)
+          .then(function(){ carregarCaixa(); }).catch(function(){});
+      });
+  });
+
+  // ---------- pedidos (fila de producao) ----------
+  var ORDEM_PRODUCAO = ["na_fila", "imprimindo", "pronto", "entregue"];
+  var ROTULO_AVANCAR = { na_fila:"▶ Começar impressão", imprimindo:"✓ Marcar pronto",
+    pronto:"📦 Marcar entregue" };
+  function tempoTotalTxt(item){
+    var totalMin = Math.round((item.horas || 0) * (item.qtd || 1) * 60);
+    return Math.floor(totalMin/60) + "h" + String(totalMin % 60).padStart(2, "0");
+  }
+  function pedidosAprovados(){
+    return lerHistorico().map(function(item, i){ return { item:item, i:i }; })
+      .filter(function(p){ return p.item.status === "aprovado" && p.item.id; });
+  }
+  function htmlPedido(p){
+    var item = p.item;
+    var status = item.producaoStatus || "na_fila";
+    var hoje = new Date(); hoje.setHours(0,0,0,0);
+    var prazo = item.prazoEntrega ? new Date(item.prazoEntrega + "T12:00:00") : null;
+    var atrasado = prazo && status !== "entregue" && prazo < hoje;
+    var falta = faltaOrcamento(item);
+    var idx = ORDEM_PRODUCAO.indexOf(status);
+    return '<div class="pedido-item' + (atrasado ? " atrasado" : "") + '">' +
+      '<div class="pedido-topo"><div style="min-width:0">' +
+      '<span class="pedido-nome">' + esc(item.nome) + '</span>' +
+      '<span class="selo-producao ' + status + '">' + (ROTULOS_PRODUCAO[status] || "") + '</span>' +
+      '<div class="pedido-detalhe">' +
+      (item.qtd > 1 ? item.qtd + " peças · " : "") +
+      "impressão " + tempoTotalTxt(item) +
+      (item.clienteNome ? "<br>👤 " + esc(item.clienteNome) +
+        (item.clienteWhats ? " · " + esc(item.clienteWhats) : "") : "") +
+      '</div>' + htmlCoresHist(item) + htmlPagamento(item) + '</div>' +
+      '<div class="pedido-valor">' + brl(valorOrcamento(item)) + '</div></div>' +
+      '<div class="pedido-prazo"><label>Prazo</label>' +
+      '<input type="date" data-prazo="' + p.i + '" value="' + esc(item.prazoEntrega || "") + '">' +
+      (atrasado ? '<span class="atraso">⚠ atrasado</span>' : "") + '</div>' +
+      '<div class="pedido-acoes">' +
+      (idx > 0 ? '<button type="button" class="btn-voltar" data-voltar-pedido="' + p.i + '">← Voltar</button>' : "") +
+      (ROTULO_AVANCAR[status]
+        ? '<button type="button" class="btn-avancar" data-avancar-pedido="' + p.i + '">' +
+          ROTULO_AVANCAR[status] + '</button>' : "") +
+      (falta > 0.005
+        ? '<button type="button" class="btn-pagar" data-pagar-pedido="' + p.i + '">' +
+          ((item.valorPago || 0) > 0 ? "Registrar pagamento" : "Registrar sinal") + '</button>' : "") +
+      (item.clienteWhats
+        ? '<button type="button" class="btn-voltar" data-whats-pedido="' + p.i + '">WhatsApp</button>' : "") +
+      '</div></div>';
+  }
+  function renderPedidos(){
+    var lista = $("pedidosLista");
+    if (!lista) return;
+    var pedidos = pedidosAprovados();
+    var ativos = pedidos.filter(function(p){
+      return (p.item.producaoStatus || "na_fila") !== "entregue";
+    }).sort(function(a, b){
+      var pa = a.item.prazoEntrega || "9999-12-31";
+      var pb = b.item.prazoEntrega || "9999-12-31";
+      if (pa !== pb) return pa < pb ? -1 : 1;
+      return new Date(a.item.data) - new Date(b.item.data);
+    });
+    var entregues = pedidos.filter(function(p){
+      return p.item.producaoStatus === "entregue";
+    });
+    var naFila = pedidos.filter(function(p){
+      var st = p.item.producaoStatus || "na_fila";
+      return st === "na_fila" || st === "imprimindo";
+    });
+    var horasFila = naFila.reduce(function(soma, p){
+      return soma + (p.item.horas || 0) * (p.item.qtd || 1);
+    }, 0);
+    var receber = pedidos.reduce(function(soma, p){
+      return soma + faltaOrcamento(p.item);
+    }, 0);
+    var devendo = pedidos.filter(function(p){ return faltaOrcamento(p.item) > 0.005; }).length;
+    $("pedidosAtivos").textContent = naFila.length;
+    $("pedidosAtivosDetalhe").textContent =
+      pedidos.filter(function(p){ return p.item.producaoStatus === "pronto"; }).length +
+      " pronto(s) para entregar";
+    $("pedidosHoras").textContent =
+      Math.floor(horasFila) + "h" + String(Math.round(horasFila % 1 * 60)).padStart(2, "0");
+    $("pedidosReceber").textContent = brl(receber);
+    $("pedidosReceberDetalhe").textContent = devendo
+      ? devendo + (devendo === 1 ? " pedido devendo" : " pedidos devendo") : "tudo pago";
+    lista.innerHTML = ativos.length ? ativos.map(htmlPedido).join("")
+      : '<p class="hist-vazio">Nenhum pedido na fila. Aprove um orçamento e ele aparece aqui para produzir.</p>';
+    $("pedidosEntregues").innerHTML = entregues.length ? entregues.map(htmlPedido).join("")
+      : '<p class="hist-vazio">Nenhum pedido entregue ainda.</p>';
+    ["seloPedidosTab", "seloPedidosSide"].forEach(function(id){
+      var selo = $(id);
+      if (!selo) return;
+      selo.textContent = ativos.length;
+      selo.style.display = ativos.length ? "" : "none";
+    });
+    // cartoes do Inicio
+    if ($("resumoPedidos")) {
+      $("resumoPedidos").textContent = naFila.length +
+        (naFila.length === 1 ? " pedido" : " pedidos");
+      $("resumoPedidosDetalhe").textContent =
+        Math.floor(horasFila) + "h" + String(Math.round(horasFila % 1 * 60)).padStart(2, "0") +
+        " de impressão na fila";
+      $("resumoReceber").textContent = brl(receber);
+      $("resumoReceberDetalhe").textContent = devendo
+        ? devendo + (devendo === 1 ? " pedido devendo" : " pedidos devendo") : "tudo pago";
+    }
+  }
+  function mudarStatusPedido(item, novoStatus, btn){
+    if (!sb || !usuarioAtual || !item.id) return;
+    if (btn) btn.disabled = true;
+    sb.from("orcamentos").update({ producao_status: novoStatus }).eq("id", item.id)
+      .then(function(res){
+        if (res.error) { window.alert("Não consegui mudar o status. Tente de novo."); }
+        else item.producaoStatus = novoStatus;
+        renderPedidos(); renderHistorico();
+      })
+      .catch(function(){ if (btn) btn.disabled = false; });
+  }
+  function cliquePedido(e){
+    var hist = lerHistorico();
+    var bAvancar = e.target.closest("[data-avancar-pedido]");
+    var bVoltar = e.target.closest("[data-voltar-pedido]");
+    var bPagar = e.target.closest("[data-pagar-pedido]");
+    var bWhats = e.target.closest("[data-whats-pedido]");
+    if (bAvancar) {
+      var itemA = hist[parseInt(bAvancar.getAttribute("data-avancar-pedido"), 10)];
+      var idxA = ORDEM_PRODUCAO.indexOf(itemA.producaoStatus || "na_fila");
+      if (itemA && ORDEM_PRODUCAO[idxA + 1]) mudarStatusPedido(itemA, ORDEM_PRODUCAO[idxA + 1], bAvancar);
+      return;
+    }
+    if (bVoltar) {
+      var itemV = hist[parseInt(bVoltar.getAttribute("data-voltar-pedido"), 10)];
+      var idxV = ORDEM_PRODUCAO.indexOf(itemV.producaoStatus || "na_fila");
+      if (itemV && idxV > 0) mudarStatusPedido(itemV, ORDEM_PRODUCAO[idxV - 1], bVoltar);
+      return;
+    }
+    if (bPagar) {
+      registrarPagamento(hist[parseInt(bPagar.getAttribute("data-pagar-pedido"), 10)], bPagar);
+      return;
+    }
+    if (bWhats) {
+      var itemW = hist[parseInt(bWhats.getAttribute("data-whats-pedido"), 10)];
+      if (itemW) {
+        var faltaW = faltaOrcamento(itemW);
+        var msg = "Olá" + (itemW.clienteNome ? ", " + itemW.clienteNome : "") +
+          "! Aqui é da *Print Art*, sobre o seu pedido *" + itemW.nome + "*." +
+          (itemW.producaoStatus === "pronto" ? " Ele já está pronto para entrega!" : "") +
+          (faltaW > 0.005 ? " Falta " + brl(faltaW) + " para quitar." : "");
+        window.open("https://wa.me/" + numeroWhats(itemW.clienteWhats) +
+          "?text=" + encodeURIComponent(msg), "_blank");
+      }
+    }
+  }
+  $("pedidosLista").addEventListener("click", cliquePedido);
+  $("pedidosEntregues").addEventListener("click", cliquePedido);
+  document.addEventListener("change", function(e){
+    var campo = e.target.closest ? e.target.closest("[data-prazo]") : null;
+    if (!campo) return;
+    var item = lerHistorico()[parseInt(campo.getAttribute("data-prazo"), 10)];
+    if (!item || !item.id || !sb || !usuarioAtual) return;
+    var valor = campo.value || null;
+    sb.from("orcamentos").update({ prazo_entrega: valor }).eq("id", item.id)
+      .then(function(res){
+        if (res.error) { window.alert("Não consegui salvar o prazo."); renderPedidos(); return; }
+        item.prazoEntrega = valor || "";
+        renderPedidos();
+      }).catch(function(){ renderPedidos(); });
   });
 
   // ---------- início (painel) ----------
@@ -2132,6 +2464,7 @@
   renderEstoque();
   renderCaixa();
   renderHistorico();
+  renderPedidos();
   calcular();
 })();
 </script>
