@@ -200,6 +200,18 @@
   .selo-aprovado{display:inline-block; background:#1faa55; color:#fff; font-size:.7rem;
     font-weight:800; border-radius:6px; padding:2px 7px; margin-left:6px; vertical-align:1px;}
   .hist-bloco{margin-bottom:10px;}
+  .cores-modelo{margin-top:14px; display:none;}
+  .cores-modelo.aberto{display:block;}
+  .cores-modelo .cores-titulo{font-size:.82rem; font-weight:700; color:var(--muted); margin-bottom:8px;}
+  .cor-linha{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .cor-bolinha{width:26px; height:26px; border-radius:50%; flex:none; border:1.5px solid var(--borda);}
+  .cor-info{flex:none; min-width:92px; max-width:170px;}
+  .cor-info .cor-nome{font-weight:800; font-size:.92rem; line-height:1.2;}
+  .cor-info .cor-gramas{font-size:.8rem; color:var(--muted);}
+  .cor-linha select{flex:1; min-width:0; padding:10px 12px;}
+  .hist-cores{display:flex; gap:5px; margin-top:4px; flex-wrap:wrap;}
+  .hist-cores span{display:inline-flex; align-items:center; gap:4px; font-size:.72rem; color:var(--muted); font-weight:700;}
+  .hist-cores i{width:12px; height:12px; border-radius:50%; border:1px solid var(--borda); display:inline-block;}
   .hist-bloco .hist-item{margin-bottom:0;}
 
   /* ===== layout com abas (mockups aprovados) ===== */
@@ -435,12 +447,13 @@
         <input type="number" id="gramas" min="0" step="0.1" value="56">
       </div>
     </div>
-    <div style="margin-top:14px">
+    <div style="margin-top:14px" id="filamentoUnicoWrap">
       <label for="filamentoSel">Filamento do estoque (para descontar ao aprovar)</label>
       <select id="filamentoSel">
         <option value="">Sem filamento / escolher depois</option>
       </select>
     </div>
+    <div class="cores-modelo" id="coresModelo"></div>
   </section>
 
   <section class="card">
@@ -594,7 +607,7 @@
         <div class="campo">
           <label for="filMaterial">Material</label>
           <select id="filMaterial">
-            <option>PLA</option><option>PETG</option><option>ABS</option>
+            <option>PETG</option><option>PLA</option><option>ABS</option>
             <option>TPU</option><option>Outro</option>
           </select>
         </div>
@@ -791,6 +804,7 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var modeloAtual = null;
+  var coresModelo = []; // [{color, material, grams, filamentoId}] do MakerWorld
   var margem = 100; // margem de lucro selecionada (%)
   var CHAVE_PREFS = "printart-calc-prefs";
   var CHAVE_HIST = "printart-calc-historico";
@@ -977,6 +991,7 @@
           $("modeloFoto").style.display = "none";
         }
         $("modelo").style.display = "flex";
+        definirCores(d.colors || []);
       })
       .catch(function(err){
         mostrarErro(err.message || "Algo deu errado na busca. Preencha o tempo e as gramas manualmente.");
@@ -1034,7 +1049,7 @@
   var CAMPOS_PREFS = ["precoRolo","pesoRolo","tarifa","potencia","valorImpressora",
     "vidaUtil","falha","embalagem","taxaCartao","entrega","desc5","desc10"];
   function salvarPrefs(){
-    var prefs = { margem: margem };
+    var prefs = { margem: margem, materialPadrao: "PETG" };
     CAMPOS_PREFS.forEach(function(id){ prefs[id] = $(id).value; });
     gravarJSON(CHAVE_PREFS, prefs);
   }
@@ -1104,7 +1119,8 @@
       precoPadrao: d.precoPadrao, precoPersonalizado: d.precoPersonalizado,
       margem: row.margem, precoVenda: row.preco_venda,
       qtd: row.quantidade || 1, kitTotal: d.kitTotal || null, data: row.criado_em,
-      status: row.status || 'orcamento', filamentoId: row.filamento_id || null
+      status: row.status || 'orcamento', filamentoId: row.filamento_id || null,
+      cores: Array.isArray(d.cores) ? d.cores : []
     };
   }
   function carregarHistoricoBanco(){
@@ -1139,7 +1155,7 @@
         (aprovado ? '<span class="selo-aprovado">APROVADO</span>' : '') + '</div>' +
         '<div class="detalhe">' + esc(item.tempoTxt || "") + " · " + item.gramas + " g" +
         (item.qtd > 1 ? " · " + item.qtd + " peças" : "") +
-        "<br>" + dataTxt + '</div></div>' +
+        "<br>" + dataTxt + '</div>' + htmlCoresHist(item) + '</div>' +
         '<div class="preco-hist">' + brl(valorOrcamento(item)) + '</div>' +
         '<button type="button" class="hist-excluir" data-excluir="' + i +
         '" aria-label="Excluir do histórico">×</button></div>' + acao + '</div>';
@@ -1189,7 +1205,8 @@
       qtd: r.qtd,
       kitTotal: r.kit,
       status: 'orcamento',
-      filamentoId: $('filamentoSel').value || null,
+      filamentoId: $('filamentoSel').value || (coresModelo.length > 1 && coresModelo[0] ? coresModelo[0].filamentoId : null),
+      cores: coresModelo.map(function(c){ return { color:c.color, material:c.material, grams:c.grams, filamentoId:c.filamentoId || null }; }),
       data: new Date().toISOString()
     });
     gravarJSON(CHAVE_HIST, hist.slice(0, 100));
@@ -1211,7 +1228,7 @@
         filamento_id: item.filamentoId || null,
         dados: { precoPadrao: item.precoPadrao,
                  precoPersonalizado: item.precoPersonalizado,
-                 kitTotal: item.kitTotal }
+                 kitTotal: item.kitTotal, cores: item.cores || [] }
       }).then(function(res){ if (!res.error) carregarHistoricoBanco(); })
         .catch(function(){});
     }
@@ -1235,6 +1252,7 @@
       $("modelo").style.display = "none";
     }
     preencherTempo((item.horas || 0) * 3600, item.gramas || 0);
+    definirCores(item.cores || [], true);
     if (item.margem != null) selecionarMargem(item.margem);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1293,6 +1311,107 @@
   });
 
 
+  // ---------- cores do MakerWorld ----------
+  function nomeDaCor(hex){
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+    if (!m) return "Cor";
+    var n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    var mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/510;
+    if (mx - mn < 18) return l > .92 ? "Branco" : l < .08 ? "Preto" : "Cinza";
+    var h;
+    if (mx === r) h = ((g-b)/(mx-mn) + 6) % 6;
+    else if (mx === g) h = (b-r)/(mx-mn) + 2;
+    else h = (r-g)/(mx-mn) + 4;
+    h *= 60;
+    if (l > .88) return "Branco";
+    if (h < 15 || h >= 345) return l > .72 ? "Rosa" : "Vermelho";
+    if (h < 45) return l < .32 ? "Marrom" : "Laranja";
+    if (h < 70) return "Amarelo";
+    if (h < 165) return "Verde";
+    if (h < 200) return "Azul claro";
+    if (h < 255) return "Azul";
+    if (h < 290) return "Roxo";
+    return "Rosa";
+  }
+  function normTxt(t){
+    return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+  var SINONIMOS_COR = { dourado:"amarelo", ouro:"amarelo", bege:"branco", creme:"branco",
+    offwhite:"branco", "off-white":"branco", grafite:"cinza", prata:"cinza", vinho:"vermelho" };
+  function sugerirFilamento(cor){
+    var alvo = normTxt(nomeDaCor(cor.color));
+    var melhor = null, melhorNota = 0;
+    filamentos.forEach(function(f){
+      var nota = 0;
+      // O senhor usa PETG; o PLA do MakerWorld e so referencia de cor.
+      if (normTxt(f.material) === "petg") nota += 3;
+      else if (normTxt(f.material) === normTxt(cor.material || "PLA")) nota += 1;
+      var corF = normTxt(f.cor);
+      Object.keys(SINONIMOS_COR).forEach(function(k){
+        if (corF.indexOf(k) >= 0) corF = corF.replace(k, SINONIMOS_COR[k]);
+      });
+      if (corF.indexOf(alvo) >= 0 || alvo.indexOf(corF) >= 0) nota += 5;
+      if (nota > melhorNota) { melhorNota = nota; melhor = f; }
+    });
+    return melhorNota >= 5 ? melhor.id : null;
+  }
+  function opcoesFilamentos(selId){
+    return '<option value="">Escolher rolo do estoque...</option>' +
+      filamentos.map(function(f){
+        return '<option value="' + f.id + '"' + (f.id === selId ? " selected" : "") + '>' +
+          esc(nomeFilamento(f)) + " (" + Math.round(f.peso_restante_g) + " g)</option>";
+      }).join("");
+  }
+  function renderCoresModelo(){
+    var wrap = $("coresModelo");
+    if (!wrap) return;
+    var multi = coresModelo.length > 1;
+    $("filamentoUnicoWrap").style.display = multi ? "none" : "";
+    if (!multi) { wrap.className = "cores-modelo"; wrap.innerHTML = ""; return; }
+    coresModelo.forEach(function(c){
+      if (!c.filamentoId) c.filamentoId = sugerirFilamento(c);
+    });
+    wrap.className = "cores-modelo aberto";
+    wrap.innerHTML = '<div class="cores-titulo">Cores do modelo — escolha o rolo de cada cor (desconta ao aprovar)</div>' +
+      coresModelo.map(function(c, i){
+        var sel = filamentos.filter(function(f){ return f.id === c.filamentoId; })[0];
+        var transicao = "MakerWorld: " + (c.material || "PLA") + " " + nomeDaCor(c.color).toLowerCase() +
+          (sel ? " → seu estoque: " + sel.material + " " + sel.cor.toLowerCase() : " → escolha seu rolo");
+        return '<div class="cor-linha">' +
+          '<span class="cor-bolinha" style="background:' + esc(c.color || "#ccc") + '"></span>' +
+          '<div class="cor-info"><div class="cor-nome">' + esc(nomeDaCor(c.color)) + '</div>' +
+          '<div class="cor-gramas">' + c.grams + ' g</div>' +
+          '<div class="cor-gramas">' + esc(transicao) + '</div></div>' +
+          '<select data-cor-sel="' + i + '" aria-label="Rolo para a cor ' + esc(nomeDaCor(c.color)) + '">' +
+          opcoesFilamentos(c.filamentoId) + '</select></div>';
+      }).join("");
+  }
+  function definirCores(colors, manterEscolhas){
+    coresModelo = (colors || []).filter(function(c){ return c && c.grams > 0; })
+      .map(function(c){
+        return { color: c.color || "", material: c.material || "PLA",
+                 grams: c.grams, filamentoId: manterEscolhas ? (c.filamentoId || null) : null };
+      });
+    if (coresModelo.length === 1) {
+      var sug = coresModelo[0].filamentoId || sugerirFilamento(coresModelo[0]);
+      if (sug) $("filamentoSel").value = sug;
+    }
+    renderCoresModelo();
+  }
+  function htmlCoresHist(item){
+    if (!item.cores || item.cores.length < 2) return "";
+    return '<div class="hist-cores">' + item.cores.map(function(c){
+      return '<span><i style="background:' + esc(c.color || "#ccc") + '"></i>' +
+        esc(nomeDaCor(c.color)) + " " + c.grams + "g</span>";
+    }).join("") + '</div>';
+  }
+  document.addEventListener("change", function(e){
+    var sel = e.target.closest ? e.target.closest("[data-cor-sel]") : null;
+    if (!sel) return;
+    var c = coresModelo[parseInt(sel.getAttribute("data-cor-sel"), 10)];
+    if (c) { c.filamentoId = sel.value || null; renderCoresModelo(); }
+  });
+
   // ---------- estoque de filamentos ----------
   var filamentos = [];
   var editandoFilamento = null;
@@ -1317,6 +1436,7 @@
           " (" + Math.round(f.peso_restante_g) + " g)</option>";
       }).join("");
     if (atual) sel.value = atual;
+    renderCoresModelo();
     // alerta de reposicao
     var baixos = filamentos.filter(function(f){ return f.peso_restante_g <= 200; });
     var alerta = document.createElement("div");
@@ -1370,7 +1490,7 @@
   }
   function abrirFormFilamento(f){
     editandoFilamento = f || null;
-    $("filMaterial").value = f ? f.material : "PLA";
+    $("filMaterial").value = f ? f.material : (lerJSON(CHAVE_PREFS, {}) || {}).materialPadrao || "PETG";
     $("filCor").value = f ? f.cor : "";
     $("filMarca").value = f && f.marca ? f.marca : "";
     $("filPeso").value = f ? Math.round(f.peso_inicial_g) : 1000;
@@ -1450,24 +1570,80 @@
     }
   });
 
+  function escolherFilamentoPrompt(titulo){
+    if (!filamentos.length) return null;
+    var opcoes = filamentos.map(function(f, i){
+      return (i + 1) + " - " + nomeFilamento(f) + " (" + Math.round(f.peso_restante_g) + " g)";
+    }).join("\n");
+    var escolha = window.prompt(titulo + "\nDigite o número:\n" + opcoes, "1");
+    if (escolha == null) return null;
+    var idx = parseInt(escolha, 10) - 1;
+    if (!filamentos[idx]) { window.alert("Número inválido."); return null; }
+    return filamentos[idx].id;
+  }
   function aprovarOrcamento(item, btn){
     if (!item || !item.id) return;
     if (!sb || !usuarioAtual) { window.alert("Entre com seu usuário para aprovar e descontar do estoque."); return; }
-    var filamentoId = item.filamentoId || $("filamentoSel").value;
+    var cores = (item.cores && item.cores.length > 1) ? item.cores : null;
+    if (cores) {
+      // multicolor: um rolo por cor
+      var itens = [];
+      for (var i = 0; i < cores.length; i++) {
+        var c = cores[i];
+        var fid = c.filamentoId || sugerirFilamento(c);
+        if (!fid) {
+          if (!filamentos.length) {
+            window.alert("Cadastre os filamentos no estoque primeiro, depois aprove o orçamento.");
+            return;
+          }
+          fid = escolherFilamentoPrompt(
+            "A cor " + nomeDaCor(c.color) + " (" + c.grams + " g) está sem rolo escolhido. Qual rolo foi usado?");
+          if (!fid) {
+            if (!window.confirm("Aprovar sem descontar a cor " + nomeDaCor(c.color) +
+                " do estoque? As outras cores descontam normalmente.")) return;
+            continue;
+          }
+          c.filamentoId = fid;
+        }
+        itens.push({ filamento_id: fid, cor: nomeDaCor(c.color),
+                     material: c.material || "PLA", gramas: c.grams });
+      }
+      if (!itens.length) { window.alert("Nenhum rolo escolhido para descontar."); return; }
+      var negativos = itens.filter(function(it){
+        var f = filamentos.filter(function(x){ return x.id === it.filamento_id; })[0];
+        var uso = itens.filter(function(x){ return x.filamento_id === it.filamento_id; })
+          .reduce(function(s, x){ return s + x.gramas * (item.qtd || 1); }, 0);
+        return f && f.peso_restante_g - uso < 0;
+      });
+      if (negativos.length && !window.confirm(
+          "Atenção: algum rolo vai ficar negativo com esse desconto. Aprovar mesmo assim?")) return;
+      btn.disabled = true; btn.textContent = "Aprovando...";
+      sb.rpc("aprovar_orcamento_cores", { p_orcamento: item.id, p_itens: itens })
+        .then(function(res){
+          if (res.error) {
+            btn.disabled = false;
+            window.alert("Não consegui aprovar. Confira a internet e tente de novo.");
+            renderHistorico();
+            return;
+          }
+          registrarEntradaCaixa(item).then(function(){
+            carregarFilamentos();
+            carregarHistoricoBanco();
+            carregarCaixa();
+          });
+        })
+        .catch(function(){ btn.disabled = false; renderHistorico(); });
+      return;
+    }
+    var filamentoId = item.filamentoId ||
+      (item.cores && item.cores[0] && item.cores[0].filamentoId) || $("filamentoSel").value;
     if (!filamentoId) {
       if (!filamentos.length) {
         window.alert("Cadastre um filamento no estoque primeiro, depois aprove o orçamento.");
         return;
       }
-      var opcoes = filamentos.map(function(f, i){
-        return (i + 1) + " - " + nomeFilamento(f) + " (" + Math.round(f.peso_restante_g) + " g)";
-      }).join("\n");
-      var escolha = window.prompt(
-        "Qual filamento foi usado nesta peça? Digite o número:\n" + opcoes, "1");
-      if (escolha == null) return;
-      var idx = parseInt(escolha, 10) - 1;
-      if (!filamentos[idx]) { window.alert("Número inválido."); return; }
-      filamentoId = filamentos[idx].id;
+      filamentoId = escolherFilamentoPrompt("Qual filamento foi usado nesta peça?");
+      if (!filamentoId) return;
     }
     var consumo = (item.gramas || 0) * (item.qtd || 1);
     var fil = filamentos.filter(function(f){ return f.id === filamentoId; })[0];

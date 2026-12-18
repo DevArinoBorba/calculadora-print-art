@@ -71,6 +71,30 @@ export function selectInstance(design, profileId) {
   return defaultInstance || instances[0];
 }
 
+// ---------- cores/gramas por filamento ----------
+
+// Soma os filamentos de todas as placas por material+cor.
+// Cada placa traz filaments: [{id, type, color:"#RRGGBB", usedG:"56"}].
+export function extractColors(plates) {
+  if (!Array.isArray(plates)) return [];
+  const byKey = new Map();
+  for (const plate of plates) {
+    for (const fil of plate?.filaments || []) {
+      const grams = Number(fil.usedG ?? fil.weight ?? fil.grams) || 0;
+      if (grams <= 0) continue;
+      const color = String(fil.color || "").trim().toUpperCase();
+      const material = String(fil.type || fil.material || "PLA").trim().toUpperCase();
+      const key = material + "|" + color;
+      const cur = byKey.get(key) || { color, material, grams: 0 };
+      cur.grams += grams;
+      byKey.set(key, cur);
+    }
+  }
+  return [...byKey.values()]
+    .map((c) => ({ ...c, grams: Math.round(c.grams * 10) / 10 }))
+    .sort((a, b) => b.grams - a.grams);
+}
+
 // ---------- tempo e gramas do perfil escolhido ----------
 
 export function extractPrintData(instance) {
@@ -83,11 +107,14 @@ export function extractPrintData(instance) {
   for (const printer of ["A1 mini", "A1"]) {
     const entry = others.find((e) => isPrinter(e?.devProductName, printer));
     if (entry && (entry.prediction || entry.weight)) {
+      const entryPlates = entry.modelInfo?.plates || entry.plates;
+      const colors = extractColors(entryPlates);
       return {
         printerUsed: printer,
         seconds: Number(entry.prediction) || 0,
         grams: Number(entry.weight) || 0,
-        plates: Array.isArray(entry.plates) ? entry.plates.length : null,
+        plates: Array.isArray(entryPlates) ? entryPlates.length : null,
+        colors: colors.length ? colors : extractColors(ext.modelInfo?.plates),
       };
     }
   }
@@ -100,7 +127,7 @@ export function extractPrintData(instance) {
     if (seconds || grams) {
       const compatName =
         ext.modelInfo?.compatibility?.devProductName || "perfil do modelo";
-      return { printerUsed: compatName, seconds, grams, plates: plates.length };
+      return { printerUsed: compatName, seconds, grams, plates: plates.length, colors: extractColors(plates) };
     }
   }
 
@@ -113,6 +140,7 @@ export function extractPrintData(instance) {
       seconds: Number(instance.prediction) || 0,
       grams: Number(instance.weight) || 0,
       plates: null,
+      colors: extractColors(ext.modelInfo?.plates),
     };
   }
 
@@ -132,6 +160,7 @@ export function parseDesign(design, profileId) {
     seconds: Math.round(data.seconds),
     grams: Math.round(data.grams * 10) / 10,
     plates: data.plates,
+    colors: data.colors || [],
   };
 }
 

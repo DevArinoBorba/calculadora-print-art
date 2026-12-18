@@ -110,6 +110,12 @@ usuário autenticado lê e escreve; acesso anônimo é negado.
 - No histórico, toque em **Orçamento aprovado** para descontar os gramas
   (gramas × quantidade) do filamento. Se aprovar por engano, **Estornar
   aprovação** devolve os gramas.
+- Modelo com várias cores no MakerWorld: a busca traz os gramas de cada cor
+  e a Calculadora mostra um seletor de rolo por cor. Como o material padrão
+  da Print Art é **PETG** (o PLA do MakerWorld é só referência de cor), a
+  pré-seleção prioriza a mesma cor em PETG — a tela mostra a transição, ex.:
+  "MakerWorld: PLA vermelho → seu estoque: PETG vermelho". Ao aprovar,
+  desconta de cada rolo (gramas da cor × quantidade); estornar devolve tudo.
 - Quando um filamento chega a 200 g ou menos, aparece um aviso no topo da
   página para repor (destaque maior abaixo de 150 g).
 - **Ajustar peso** serve para corrigir o restante depois de pesar o rolo.
