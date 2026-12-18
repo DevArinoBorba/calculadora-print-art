@@ -123,3 +123,14 @@ e orçamentos pendentes), **Calculadora** (a calculadora completa), **Orçamento
 barra de nível; preço pago é só registro, custo fixo de R$ 100/rolo) e **Caixa**
 (lançamentos do mês, saldo, entrada/saída manual). Ao aprovar um orçamento, a
 venda entra automaticamente no caixa; ao estornar, a entrada é removida.
+
+## Minha conta
+
+Tocando no nome do usuário (rodapé do menu lateral no computador, avatar no
+topo do celular) abre o painel **Minha conta**: nome de exibição, troca de
+e-mail (com confirmação no novo endereço) e troca de senha, além de sair.
+O login pelo nome de usuário continua funcionando mesmo trocando o e-mail:
+a tabela `login_usuarios` guarda o mapa usuário → e-mail atual, consultado
+no login pela função `email_do_usuario` e atualizado pela
+`sincronizar_login` a cada sessão. A tabela `profiles` tem o campo `papel`
+(`admin`/`funcionario`) já preparado para futuros usuários funcionários.
