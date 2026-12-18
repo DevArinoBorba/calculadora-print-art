@@ -113,6 +113,8 @@
   .kit-resumo{font-size:.92rem; line-height:1.6; margin-top:12px;}
   .kit-resumo b{font-variant-numeric:tabular-nums;}
   .botoes{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .botoes-final{grid-template-columns:1fr; margin-top:16px;}
+  .botoes-final .btn{width:100%; min-height:60px; padding:18px; font-size:1.12rem; border-radius:14px;}
   .btn-verde{background:#1faa55; color:#fff; width:100%;}
   .btn-verde:hover{filter:brightness(1.07);}
   .btn-claro{background:var(--cinza); border:1.5px solid var(--borda); color:var(--texto); width:100%;}
@@ -536,7 +538,7 @@
       <div class="valor" id="precoPrincipal">—</div>
       <div class="exato" id="precoPrincipalExato"></div>
     </div>
-    <div class="botoes">
+    <div class="botoes botoes-final">
       <button class="btn btn-preto" id="salvarHistorico" type="button">Gerar orçamento</button>
     </div>
   </section>
@@ -585,7 +587,7 @@
         <div class="detalhe" id="canalEntregaDetalhe"></div>
       </div>
     </div>
-    <div class="botoes">
+    <div class="botoes botoes-final">
       <button class="btn btn-verde" id="orcamentoWhats" type="button">Enviar no WhatsApp</button>
     </div>
   </section>
