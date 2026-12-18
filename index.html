@@ -142,11 +142,6 @@
   .login-caixa h2 .art{color:var(--vermelho);}
   .login-caixa p{color:var(--muted); font-size:.9rem; line-height:1.5; margin-bottom:16px;}
   .login-caixa .campo{margin-bottom:12px;}
-  .barra-usuario{display:none; justify-content:space-between; align-items:center; gap:10px;
-    color:#e8e8ec; font-size:.86rem; margin-bottom:14px; background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:10px 14px;}
-  .barra-usuario button{background:var(--vermelho); color:#fff; border:none; font-weight:700;
-    border-radius:9px; padding:7px 14px; cursor:pointer; flex:none;}
   footer{text-align:center; color:#9a9aa2; font-size:.82rem; padding:8px 0 4px;}
   footer b{color:#e8e8ec;}
   @media (max-width:420px){
@@ -202,9 +197,9 @@
   .topbar .marca{font-weight:800; font-size:1.15rem; line-height:1.1;}
   .topbar .marca .art{color:var(--vermelho);}
   .topbar .secao{font-size:.8rem; color:#c9c9cf;}
-  .topbar .avatar{margin-left:auto; width:38px; height:38px; border-radius:50%;
-    background:var(--vermelho); color:#fff; font-weight:800; display:flex;
-    align-items:center; justify-content:center; flex:none;}
+  .topbar .avatar{margin-left:auto; width:38px; height:38px; border-radius:50%; border:none;
+    background:var(--vermelho); color:#fff; font-weight:800; display:flex; cursor:pointer;
+    align-items:center; justify-content:center; flex:none; font-family:inherit; font-size:1rem;}
   .card{box-shadow:0 4px 18px rgba(0,0,0,.07); border:1px solid var(--borda);}
   .painel{display:none;}
   .painel.ativo{display:block;}
@@ -243,7 +238,6 @@
   .tipo-toggle button.ativo-saida{background:var(--vermelho); border-color:var(--vermelho); color:#fff;}
   input[type="date"]{width:100%; padding:12px 14px; border:1.5px solid var(--borda);
     border-radius:12px; font-size:1rem; background:var(--cinza); color:var(--texto); outline:none;}
-  .barra-usuario{color:var(--texto); background:#fff; border:1px solid var(--borda);}
   footer{color:#9a9aa2;}
   footer b{color:var(--texto);}
   @media (min-width:900px){
@@ -301,14 +295,9 @@
     <img id="logoTop" alt="Logo Print Art">
     <div><div class="marca">Print <span class="art">Art</span></div>
     <div class="secao" id="topbarSecao">Início</div></div>
-    <div class="avatar">P</div>
+    <button type="button" class="avatar" id="sairTopo" title="Sair da conta" aria-label="Sair da conta">P</button>
   </div>
 
-
-  <div class="barra-usuario" id="barraUsuario">
-    <span id="usuarioEmail"></span>
-    <button type="button" id="sair">Sair</button>
-  </div>
 
   <section class="painel ativo" id="painel-inicio">
     <div class="saudacao">Olá, senhor</div>
@@ -1454,8 +1443,7 @@
   }
   function atualizarUsuario(user){
     usuarioAtual = user || null;
-    $("barraUsuario").style.display = usuarioAtual ? "flex" : "none";
-    if (usuarioAtual) $("usuarioEmail").textContent = (usuarioAtual.email || "") === "contato.printartoficial@gmail.com" ? "printart" : (usuarioAtual.email || "");
+    if (usuarioAtual) $("usuarioSide").textContent = (usuarioAtual.email || "") === "contato.printartoficial@gmail.com" ? "printart" : (usuarioAtual.email || "");
     mostrarLogin(!usuarioAtual && !!sb);
     if (usuarioAtual) { carregarHistoricoBanco(); carregarFilamentos(); carregarCaixa(); }
     else { filamentos = []; lancamentos = []; renderEstoque(); renderCaixa(); renderInicio(); }
@@ -1494,11 +1482,8 @@
     renderHistorico();
   }
   $("sairSide").addEventListener("click", sairDaConta);
-  $("sair").addEventListener("click", function(){
-    if (sb) sb.auth.signOut();
-    histCache = null;
-    atualizarUsuario(null);
-    renderHistorico();
+  $("sairTopo").addEventListener("click", function(){
+    if (usuarioAtual && window.confirm("Sair da conta printart?")) sairDaConta();
   });
   if (sb) {
     sb.auth.getSession().then(function(res){
