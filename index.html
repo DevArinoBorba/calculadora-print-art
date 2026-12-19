@@ -1288,7 +1288,7 @@
 
       <div class="conta-secao">
         <h3>Notificações neste aparelho</h3>
-        <p class="dica" id="pushStatus">Pedido novo, impressão concluída e filamento acabando, mesmo com o aplicativo fechado.</p>
+        <p class="dica" id="pushStatus">Pedido novo, impressão iniciada e concluída e filamento acabando, mesmo com o aplicativo fechado.</p>
         <button class="btn btn-preto" id="ativarPush" type="button">Ativar notificações</button>
         <button class="link-btn" id="desativarPush" type="button" style="display:none;margin-top:10px">Desativar neste aparelho</button>
         <p class="aviso" id="pushAviso"></p>
@@ -2664,11 +2664,11 @@
       return;
     }
     if (pushAtivoNesteAparelho && Notification.permission === "granted") {
-      status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão concluída e filamento acabando.";
+      status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão iniciada e concluída e filamento acabando.";
       btnDesativar.style.display = "block";
       return;
     }
-    status.textContent = "Pedido novo, impressão concluída e filamento acabando, mesmo com o aplicativo fechado.";
+    status.textContent = "Pedido novo, impressão iniciada e concluída e filamento acabando, mesmo com o aplicativo fechado.";
     btnAtivar.style.display = "";
   }
   function atualizarAvisoPushInicio(){

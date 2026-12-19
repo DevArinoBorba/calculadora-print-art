@@ -232,8 +232,8 @@ apertadas. O Catálogo também abre pelo cartão "Catálogo" na tela Início.
 ## Notificações push
 
 Notificações de verdade no aparelho, mesmo com o aplicativo fechado:
-**pedido novo** (ao aprovar um orçamento), **impressão concluída ou
-falhou** (detectado na leitura da Bambu Cloud, ao gravar no histórico) e
+**pedido novo** (ao aprovar um orçamento), **impressão iniciada,
+concluída ou falhou** (detectado na leitura da Bambu Cloud) e
 **filamento acabando** (rolo que cruza os 200 g ao aprovar). O mesmo
 evento nunca notifica duas vezes (tabela `push_eventos`).
 

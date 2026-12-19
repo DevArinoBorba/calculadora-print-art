@@ -443,6 +443,30 @@ async function acaoConectar(jwt, corpo) {
   return { etapa: "ok", impressoras: dispositivos.length };
 }
 
+// Notificação de início: dispara quando a leitura vê a impressora sair de
+// um estado parado (pronta/concluída/falhou/offline) para preparando ou
+// imprimindo. Uma vez por tarefa (push_eventos deduplica pelo evento);
+// retomar de pausa não notifica, porque "pausada" já conta como impressão
+// em andamento. Como toda leitura, só acontece quando o aplicativo aberto
+// consulta o estado — com o aplicativo fechado em todos os aparelhos,
+// nada é lido e o aviso sai na próxima abertura, se ainda estiver imprimindo.
+async function notificarInicio(jwt, anterior, novo, dispositivo) {
+  const emAndamento = ["imprimindo", "pausada", "preparando"];
+  if (!anterior.estado || emAndamento.includes(anterior.estado)) return;
+  if (!["preparando", "imprimindo"].includes(novo.estado)) return;
+  const tarefaId = novo.tarefaId || "";
+  const arquivo = novo.arquivo || "";
+  await enviarPush(jwt, {
+    titulo: "Impressão iniciada",
+    corpo: (arquivo ? arquivo + " · " : "") + (dispositivo.nome || "Impressora"),
+    aba: "impressoras",
+    tag: "impressao-inicio-" + (tarefaId || dispositivo.serial),
+    evento: "impressao-inicio:" + (tarefaId ||
+      dispositivo.serial + ":" + (novo.inicioEm || arquivo || novo.estado)),
+    urgencia: "normal",
+  }).catch(() => {});
+}
+
 async function registrarHistorico(jwt, anterior, novo, dispositivo) {
   const estavaImprimindo = ["imprimindo", "pausada", "preparando"].includes(anterior.estado);
   const terminou = ["concluida", "falhou"].includes(novo.estado) ||
@@ -525,7 +549,10 @@ async function acaoEstado(jwt, forcar) {
         const anterior = linhas.find((l) => l.serial === d.serial) || { estado: null, dados: {} };
         const dados = print ? normalizar(print, d) : (anterior.dados || {});
         const estado = print ? dados.estado : (d.online === false ? "offline" : anterior.estado || "pronta");
-        if (print) await registrarHistorico(jwt, anterior, dados, d);
+        if (print) {
+          await notificarInicio(jwt, anterior, dados, d);
+          await registrarHistorico(jwt, anterior, dados, d);
+        }
         await sbRest(jwt, "impressoras_estado", {
           method: "POST",
           prefer: "resolution=merge-duplicates,return=minimal",
@@ -571,4 +598,4 @@ export default async function handler(req, res) {
 }
 
 // Exportados só para teste local.
-export { normalizar, formatarHms, coletarTelemetria };
+export { normalizar, formatarHms, coletarTelemetria, notificarInicio };
