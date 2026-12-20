@@ -3,7 +3,9 @@
 // O que faz: login na conta Bambu (email/senha + código por email, ou token
 // colado), lista as impressoras da conta e lê a telemetria (estado, %,
 // camada, tempo restante, temperaturas, ventoinhas, erros HMS) pelo MQTT
-// da nuvem (us.mqtt.bambulab.com:8883, tópico device/<serial>/report).
+// da nuvem (us.mqtt.bambulab.com:8883, tópico device/<serial>/report) e
+// importa o histórico de tarefas da nuvem (GET /v1/user-service/my/tasks,
+// endpoint não oficial documentado pela comunidade/OpenBambuAPI).
 // A leitura de estado por terceiros é permitida pela Bambu Lab; comandos de
 // controle NÃO são enviados (o único publish é "pushall", o pedido de
 // status completo, igual ao que o Home Assistant faz).
@@ -26,6 +28,7 @@
 // Sem dependências externas: fetch nativo + cliente MQTT mínimo sobre TLS.
 
 import tls from "node:tls";
+import { inflateSync } from "node:zlib";
 import { enviarPush } from "./_push.js";
 
 const SUPABASE_URL = "https://dtbtsdssczowcofylfnf.supabase.co";
@@ -38,6 +41,8 @@ const MQTT_HOST = "us.mqtt.bambulab.com";
 const USER_AGENT = "PrintArt-App/1.0 (+telemetria somente leitura)";
 const CACHE_SEGUNDOS = 180; // nova sessão MQTT no máximo a cada 3 min
 const BIND_SEGUNDOS = 24 * 3600; // lista de impressoras no máximo 1x/dia
+const HISTORICO_CACHE_SEGUNDOS = 6 * 3600; // histórico da nuvem: no máximo a cada 6h
+const HISTORICO_INTERVALO_MIN_MS = 60000; // nem o botão manual fura 1 min entre sincronizações
 
 // Ritmo de login por instância (proteção contra martelar a Bambu).
 let ultimoLoginEm = 0;
@@ -340,6 +345,73 @@ function formatarHms(hms) {
   });
 }
 
+
+// Tradução dos códigos HMS mais comuns na A1/A1 mini (wiki oficial da Bambu).
+// Código fora da lista cai numa descrição pela família + link para a wiki.
+const HMS_TRADUCAO = {
+  "0300_0100_0001_0003": "Temperatura da mesa anormal: aquecedor superaqueceu. Desligue, deixe esfriar e confira o cabo da mesa.",
+  "0300_0100_0001_0006": "Temperatura da mesa anormal: sensor pode estar em curto. Confira o cabo e o conector da mesa.",
+  "0300_0100_0001_0007": "Temperatura da mesa anormal: sensor pode estar desconectado. Confira o cabo da mesa.",
+  "0300_0100_0001_0008": "Aquecimento da mesa anormal: módulo de aquecimento pode estar com defeito.",
+  "0300_0100_0001_000A": "Controle de temperatura da mesa anormal.",
+  "0300_0200_0001_0001": "Temperatura do bico anormal: aquecedor pode estar em curto. Desligue e confira o hotend.",
+  "0300_0200_0001_0002": "Temperatura do bico anormal: aquecedor pode estar desconectado. Confira o conector do hotend.",
+  "0300_0200_0001_0003": "Temperatura do bico anormal: superaqueceu. Desligue e deixe esfriar.",
+  "0300_0200_0001_0006": "Temperatura do bico anormal: sensor pode estar em curto. Confira se o conector está bem encaixado.",
+  "0300_0200_0001_0007": "Temperatura do bico anormal: sensor pode estar desconectado. Confira o conector do hotend.",
+  "0300_0200_0001_0009": "Controle de temperatura do bico anormal: o hotend pode não estar instalado corretamente.",
+  "0300_0300_0001_0001": "Ventoinha do hotend lenta ou parada: pode estar travada ou com conector solto.",
+  "0300_0300_0002_0002": "Ventoinha do hotend girando devagar: pode estar obstruída. Limpe resíduos e fios.",
+  "0300_0A00_0001_0005": "Sensor de força da mesa anormal durante o nivelamento.",
+  "0300_0D00_0001_0003": "Placa de impressão mal posicionada. Ajuste a placa sobre a mesa.",
+  "0300_0D00_0001_000C": "Dados de nivelamento da mesa anormais. Refaça o nivelamento automático.",
+  "0500_0300_0001_0002": "Cabeçote de impressão com defeito.",
+  "0500_0300_0001_0003": "Módulo AMS com defeito.",
+  "0700_2000_0002_0004": "Filamento pode estar quebrado dentro do cabeçote/extrusora.",
+  "0700_6000_0002_0001": "Motor do AMS sobrecarregado: confira filamento enrolado ou rolo travado.",
+  "07FF_2000_0002_0001": "Filamento acabou. Carregue um novo filamento para continuar.",
+};
+const HMS_FAMILIAS = [
+  [/^0300_0100_/, "Problema de temperatura/aquecimento da mesa."],
+  [/^0300_0200_/, "Problema de temperatura/aquecimento do bico (hotend)."],
+  [/^0300_0300_/, "Problema na ventoinha do hotend."],
+  [/^0300_0[678]00_/, "Problema em motor da impressora (circuito/conexão)."],
+  [/^0300_0A00_/, "Problema no sensor de força/nivelamento da mesa."],
+  [/^0300_0D00_/, "Problema com a placa de impressão ou nivelamento."],
+  [/^0500_/, "Problema de comunicação/módulo da impressora."],
+  [/^07/, "Problema de filamento/AMS: confira rolo, caminho do filamento e extrusora."],
+];
+function traduzirHms(codigo) {
+  const chave = String(codigo || "").replace(/^HMS_/, "").toUpperCase();
+  if (HMS_TRADUCAO[chave]) return HMS_TRADUCAO[chave];
+  for (const [re, texto] of HMS_FAMILIAS) if (re.test(chave)) return texto;
+  return "A impressora avisou um problema. Confira o código na tela dela ou na wiki da Bambu.";
+}
+// Códigos curtos de pausa/erro de impressão (print_error), os mais comuns.
+const ERRO_IMPRESSAO = {
+  0x03008003: "Peça detectada como espaguete/solta pela câmera. Confira a impressão antes de retomar.",
+  0x03004006: "Bico entupido detectado. Limpe o bico e retome ou cancele.",
+  0x03008016: "Bico travado com filamento. Cancele e limpe, ou retome se a peça estiver boa.",
+  0x03008008: "Impressão parada por problema de temperatura do bico.",
+  0x03008009: "Problema de temperatura da mesa.",
+  0x03008006: "A impressora não reconheceu a placa de impressão. Confira a posição da placa.",
+  0x03008007: "Impressão inacabada encontrada após queda de energia.",
+  0x03004002: "Nivelamento automático da mesa falhou. Limpe a placa e a ponta do bico e tente de novo.",
+  0x03004005: "Velocidade da ventoinha do bico anormal. Confira sujeira/fios na ventoinha.",
+};
+
+const ETAPAS_IMPRESSAO = {
+  0: "Parada", 1: "Nivelando a mesa", 2: "Pré-aquecendo a mesa",
+  3: "Movendo os eixos", 4: "Trocando filamento", 5: "Pausa programada",
+  6: "Pausada: filamento acabou", 7: "Aquecendo o bico",
+  8: "Calibrando a extrusão", 9: "Escaneando a mesa",
+  10: "Inspecionando a primeira camada", 11: "Identificando a placa",
+  12: "Calibrando o sensor", 13: "Posicionando o cabeçote",
+  14: "Limpando a ponta do bico", 15: "Conferindo a extrusora",
+  16: "Pausada pelo usuário", 17: "Pausada: tampa frontal caiu",
+  20: "Calibrando o fluxo", 21: "Conferindo a temperatura da mesa",
+};
+
 function normalizar(print, dispositivo) {
   const estadoBruto = String(print.gcode_state || "").toUpperCase();
   const restanteMin = numero(print.mc_remaining_time);
@@ -392,7 +464,18 @@ function normalizar(print, dispositivo) {
     wifi: print.wifi_signal || null,
     bicoDiametro: print.nozzle_diameter || null,
     errosHms: formatarHms(print.hms),
+    hmsConhecido: Array.isArray(print.hms),
+    errosTraduzidos: formatarHms(print.hms).map((c) => ({
+      codigo: c, descricao: traduzirHms(c),
+    })),
     erroImpressao: numero(print.print_error) || 0,
+    erroImpressaoTexto: ERRO_IMPRESSAO[numero(print.print_error) || 0] || null,
+    etapa: numero(print.mc_print_stage),
+    etapaTexto: ETAPAS_IMPRESSAO[numero(print.mc_print_stage)] || null,
+    preparaPct: numero(print.gcode_file_prepare_percent),
+    luzCamara: Array.isArray(print.lights_report)
+      ? (print.lights_report.find((l) => l.node === "chamber_light") || {}).mode || null
+      : null,
     filamentos,
     luzes: Array.isArray(print.lights_report) ? print.lights_report : [],
     sdcard: print.sdcard === true,
@@ -467,6 +550,50 @@ async function notificarInicio(jwt, anterior, novo, dispositivo) {
   }).catch(() => {});
 }
 
+
+// Guarda o histórico de erros HMS: um registro por impressora+código, com
+// contagem de ocorrências (sobe quando o erro volta depois de sumir) e
+// marcação de ativo enquanto a impressora continua avisando. Só mexe quando
+// o relatório MQTT trouxe o campo hms — relatório parcial sem o campo não
+// pode marcar erro como resolvido.
+async function registrarErros(jwt, novo, dispositivo) {
+  if (!novo.hmsConhecido) return;
+  const codigos = novo.errosHms || [];
+  const existentes = await sbRest(jwt,
+    "impressora_erros?select=*&serial=eq." + encodeURIComponent(dispositivo.serial));
+  const porCodigo = new Map((existentes || []).map((e) => [e.codigo, e]));
+  const agora = new Date().toISOString();
+  for (const codigo of codigos) {
+    const ex = porCodigo.get(codigo);
+    await sbRest(jwt, "impressora_erros?on_conflict=serial,codigo", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: {
+        serial: dispositivo.serial,
+        impressora_nome: dispositivo.nome,
+        codigo,
+        descricao: traduzirHms(codigo),
+        arquivo: novo.arquivo || null,
+        tarefa_id: novo.tarefaId || null,
+        ativo: true,
+        ocorrencias: ex ? (ex.ativo ? ex.ocorrencias : ex.ocorrencias + 1) : 1,
+        primeira_vez: ex ? ex.primeira_vez : agora,
+        ultima_vez: agora,
+        atualizado_em: agora,
+      },
+    });
+  }
+  for (const ex of existentes || []) {
+    if (ex.ativo && !codigos.includes(ex.codigo)) {
+      await sbRest(jwt, "impressora_erros?id=eq." + ex.id, {
+        method: "PATCH",
+        prefer: "return=minimal",
+        body: { ativo: false, atualizado_em: agora },
+      });
+    }
+  }
+}
+
 async function registrarHistorico(jwt, anterior, novo, dispositivo) {
   const estavaImprimindo = ["imprimindo", "pausada", "preparando"].includes(anterior.estado);
   const terminou = ["concluida", "falhou"].includes(novo.estado) ||
@@ -492,6 +619,7 @@ async function registrarHistorico(jwt, anterior, novo, dispositivo) {
       fim: fim.toISOString(),
       duracao_seg: inicio ? Math.max(0, Math.round((fim - new Date(inicio)) / 1000)) : null,
       resultado: novo.estado === "falhou" ? "falhou" : "concluida",
+      desconto_status: novo.estado === "falhou" ? "historico" : "pendente",
       dados: novo,
     },
   });
@@ -507,6 +635,496 @@ async function registrarHistorico(jwt, anterior, novo, dispositivo) {
     evento: "impressao:" + (tarefaId || dispositivo.serial + ":" + fim.toISOString()),
     urgencia: falhou ? "high" : "normal",
   }).catch(() => {});
+}
+
+
+
+// ---------- cor real da impressão (regra do senhor) ----------
+// Sem AMS, o mapeamento da Bambu pode registrar branco mesmo quando a peça
+// saiu vermelha/preta/verde. A regra definida pelo senhor é: a cor da
+// referência/modelo é a cor impressa (branco no branco, vermelho no
+// vermelho, preto no preto; verde depois que ele comprou o verde), mesmo
+// se a Bambu registrou outra cor. No histórico importado ele só tinha
+// branco, preto e vermelho, depois verde como quarta cor — não inferir
+// pele/nude nesse histórico só porque há rolo Pele cadastrado depois.
+// Exceções explícitas: adaptador/suporte HyperX QuadCast foi todo branco;
+// o carretel reutilizável MaxPrandtl foi impresso em preto quando o
+// vermelho chegou sem carretel. Datas de compra conhecidas abaixo; antes
+// de uma cor estar disponível ela não é atribuída (no começo era branco).
+const CORES_DISPONIVEIS_DESDE = {
+  branco: "2026-11-26",
+  preto: "2026-11-30",
+  vermelho: "2026-12-04",
+  verde: "2026-12-15",
+};
+const CORES_DO_HISTORICO = Object.keys(CORES_DISPONIVEIS_DESDE);
+
+function normalizarHex(cor) {
+  const m = String(cor || "").trim().replace(/^#/, "").match(/^[0-9a-f]{6}/i);
+  return m ? "#" + m[0].toUpperCase() : null;
+}
+function rgbDoHex(hex) {
+  const h = normalizarHex(hex);
+  if (!h) return null;
+  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16),
+    parseInt(h.slice(5, 7), 16)];
+}
+function categoriaRgb(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const v = max / 255, sat = max ? (max - min) / max : 0;
+  if (sat < 0.16) return v > 0.72 ? "branco" : v < 0.32 ? "preto" : "cinza";
+  let h;
+  if (max === r) h = ((g - b) / (max - min)) % 6;
+  else if (max === g) h = (b - r) / (max - min) + 2;
+  else h = (r - g) / (max - min) + 4;
+  h = (h * 60 + 360) % 360;
+  if (h < 14 || h >= 345) return "vermelho";
+  if (h < 45) return sat < 0.55 ? "pele/bege/marrom" : "laranja";
+  if (h < 72) return "amarelo";
+  if (h < 170) return "verde";
+  if (h < 260) return "azul";
+  return "rosa/roxo";
+}
+function nomeCorHexReferencia(hex) {
+  const rgb = rgbDoHex(hex);
+  return rgb ? categoriaRgb(rgb[0], rgb[1], rgb[2]) : null;
+}
+function corExplicitaNoNome(arquivo) {
+  const nome = String(arquivo || "").toLowerCase();
+  const padroes = [
+    ["preto", /(^|[^a-z])(preto|black)(?![a-z])/],
+    ["branco", /(^|[^a-z])(branco|white)(?![a-z])/],
+    ["vermelho", /(^|[^a-z])(vermelho|red)(?![a-z])/],
+    ["verde", /(^|[^a-z])(verde|green)(?![a-z])/],
+  ];
+  for (const [cor, re] of padroes) if (re.test(nome)) return cor;
+  return null;
+}
+function dataLocalCampoGrande(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  return new Date(d.getTime() - 4 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function aplicarRegraCor({ arquivo, inicio, corReferencia, fonte, confianca, observacao, pct }) {
+  const nome = String(arquivo || "").toLowerCase();
+  let inferida = null;
+  let fonteFinal = fonte || "referencia+regra-do-senhor";
+  let confiancaFinal = confianca || "alta";
+  let obs = observacao || "Cor da referência é a cor impressa, pela regra do senhor.";
+  if (/adaptador_quadcast|hyperx/.test(nome)) {
+    inferida = "branco";
+    fonteFinal = "excecao-hyperx-quadcast";
+    confiancaFinal = "alta";
+    obs = "Exceção explícita do senhor: adaptador/suporte HyperX QuadCast foi todo branco.";
+  } else if (/reusable_spool|carretel.*reutiliz/.test(nome)) {
+    inferida = "preto";
+    fonteFinal = "excecao-carretel-reutilizavel-preto";
+    confiancaFinal = "alta";
+    obs = "Exceção explícita do senhor: carretel reutilizável impresso em preto quando o vermelho chegou sem carretel.";
+  } else {
+    const explicita = corExplicitaNoNome(arquivo);
+    if (explicita) {
+      inferida = explicita;
+      fonteFinal = "nome-explicito+regra-do-senhor";
+      confiancaFinal = "alta";
+      if (corReferencia && corReferencia !== explicita) {
+        obs = "Nome explícito do arquivo indica " + explicita +
+          " e prevalece sobre a referência da capa (" + corReferencia + ").";
+      }
+    } else if (CORES_DO_HISTORICO.includes(corReferencia)) {
+      inferida = corReferencia;
+    } else if (corReferencia) {
+      fonteFinal = corReferencia === "cinza"
+        ? "capa-cinza-ambigua" : "capa-cor-fora-das-quatro-cores";
+      confiancaFinal = "ambigua";
+      obs = "Referência " + corReferencia + " fora das quatro cores do histórico " +
+        "(branco, preto, vermelho e depois verde); substituição não forçada.";
+    } else {
+      fonteFinal = "sem-referencia-de-cor";
+      confiancaFinal = "ambigua";
+      obs = "Sem cor de referência confiável; o registro da Bambu sozinho não decide a cor sem AMS.";
+    }
+  }
+  const dia = dataLocalCampoGrande(inicio);
+  if (inferida && dia && CORES_DISPONIVEIS_DESDE[inferida] &&
+      dia < CORES_DISPONIVEIS_DESDE[inferida]) {
+    obs = inferida + " ainda não estava disponível em " + dia +
+      " (compra em " + CORES_DISPONIVEIS_DESDE[inferida] +
+      "); no começo ele imprimia em branco.";
+    inferida = "branco";
+    fonteFinal += "+disponibilidade-por-data";
+    confiancaFinal = "media";
+  }
+  return {
+    cor_referencia: corReferencia || null,
+    cor_inferida: inferida,
+    cor_fonte: fonteFinal,
+    cor_confianca: confiancaFinal,
+    cor_referencia_pct: pct || null,
+    cor_observacao: obs,
+    cor_multicolorido: false,
+  };
+}
+function corReferenciaDaCapa(pct) {
+  if (!pct) return null;
+  if ((pct.vermelho || 0) >= 50) return "vermelho";
+  if ((pct.verde || 0) >= 50) return "verde";
+  if ((pct.preto || 0) >= 50) return "preto";
+  // Peça branca renderiza com muito sombreamento cinza; referência cinza
+  // de verdade quase não tem pixel claro (no histórico, <= 6,2%).
+  if ((pct.branco || 0) >= 20) return "branco";
+  if ((pct.azul || 0) >= 50) return "azul";
+  if ((pct["rosa/roxo"] || 0) >= 50) return "rosa/roxo";
+  if ((pct.laranja || 0) >= 50) return "laranja";
+  if ((pct.amarelo || 0) >= 50) return "amarelo";
+  if ((pct["pele/bege/marrom"] || 0) >= 50) return "pele/bege/marrom";
+  if ((pct["pele/bege/marrom"] || 0) + (pct.amarelo || 0) >= 70) return "pele/bege/marrom";
+  if ((pct.cinza || 0) >= 85 && (pct.branco || 0) < 10) return "cinza";
+  if ((pct.preto || 0) >= 35 && (pct.branco || 0) < 2) return "preto";
+  const maior = Object.entries(pct).sort((a, b) => b[1] - a[1])[0];
+  return maior ? maior[0] : null;
+}
+// Decodificador PNG mínimo (8 bits, sem entrelaçamento; tipos de cor
+// 0/2/3/4/6), suficiente para a capa da placa que a Bambu devolve
+// (512x512 RGBA). Sem dependências: zlib nativo + desfazer os filtros.
+function decodificarPng(buffer) {
+  if (!buffer || buffer.length < 8 ||
+      buffer.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return null;
+  let pos = 8, largura = 0, altura = 0, profundidade = 0, tipoCor = -1;
+  let entrelacado = 1;
+  const idats = [];
+  let paleta = null;
+  while (pos + 8 <= buffer.length) {
+    const tam = buffer.readUInt32BE(pos);
+    const tipo = buffer.toString("ascii", pos + 4, pos + 8);
+    const dados = buffer.subarray(pos + 8, pos + 8 + tam);
+    if (tipo === "IHDR") {
+      largura = dados.readUInt32BE(0);
+      altura = dados.readUInt32BE(4);
+      profundidade = dados[8];
+      tipoCor = dados[9];
+      entrelacado = dados[12];
+    } else if (tipo === "PLTE") {
+      paleta = dados;
+    } else if (tipo === "IDAT") {
+      idats.push(dados);
+    } else if (tipo === "IEND") break;
+    pos += 12 + tam;
+  }
+  const canais = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[tipoCor];
+  if (!largura || !altura || profundidade !== 8 || !canais || entrelacado) return null;
+  let bruto;
+  try { bruto = inflateSync(Buffer.concat(idats)); } catch { return null; }
+  const passo = largura * canais;
+  if (bruto.length < altura * (passo + 1)) return null;
+  const pixels = Buffer.alloc(altura * passo);
+  for (let y = 0; y < altura; y++) {
+    const filtro = bruto[y * (passo + 1)];
+    const linha = bruto.subarray(y * (passo + 1) + 1, (y + 1) * (passo + 1));
+    const saida = pixels.subarray(y * passo, (y + 1) * passo);
+    const anterior = y ? pixels.subarray((y - 1) * passo, y * passo) : null;
+    for (let x = 0; x < passo; x++) {
+      const a = x >= canais ? saida[x - canais] : 0;
+      const b = anterior ? anterior[x] : 0;
+      const c = anterior && x >= canais ? anterior[x - canais] : 0;
+      let valor = linha[x];
+      if (filtro === 1) valor += a;
+      else if (filtro === 2) valor += b;
+      else if (filtro === 3) valor += Math.floor((a + b) / 2);
+      else if (filtro === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        valor += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      } else if (filtro !== 0) return null;
+      saida[x] = valor & 0xff;
+    }
+  }
+  return { largura, altura, canais, tipoCor, pixels, paleta };
+}
+function analisarPngCapa(buffer) {
+  const img = decodificarPng(buffer);
+  if (!img) return null;
+  const contagem = {};
+  let total = 0;
+  const passoAmostra = Math.max(1, Math.floor(Math.max(img.largura, img.altura) / 256));
+  for (let y = 0; y < img.altura; y += passoAmostra) {
+    for (let x = 0; x < img.largura; x += passoAmostra) {
+      const i = (y * img.largura + x) * img.canais;
+      let r, g, b, a = 255;
+      if (img.tipoCor === 6) { r = img.pixels[i]; g = img.pixels[i + 1]; b = img.pixels[i + 2]; a = img.pixels[i + 3]; }
+      else if (img.tipoCor === 2) { r = img.pixels[i]; g = img.pixels[i + 1]; b = img.pixels[i + 2]; }
+      else if (img.tipoCor === 4) { r = g = b = img.pixels[i]; a = img.pixels[i + 1]; }
+      else if (img.tipoCor === 3) {
+        const idx = img.pixels[i] * 3;
+        if (!img.paleta || idx + 2 >= img.paleta.length) continue;
+        r = img.paleta[idx]; g = img.paleta[idx + 1]; b = img.paleta[idx + 2];
+      } else { r = g = b = img.pixels[i]; }
+      if (a < 20) continue;
+      const cat = categoriaRgb(r, g, b);
+      contagem[cat] = (contagem[cat] || 0) + 1;
+      total++;
+    }
+  }
+  if (!total) return null;
+  const pct = {};
+  for (const [cat, n] of Object.entries(contagem)) {
+    pct[cat] = Math.round(n / total * 1000) / 10;
+  }
+  return pct;
+}
+async function analisarCapaUrl(url) {
+  if (!url || !/^https:\/\//.test(url)) return null;
+  try {
+    const controle = new AbortController();
+    const timer = setTimeout(() => controle.abort(), 8000);
+    const r = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: controle.signal,
+    }).finally(() => clearTimeout(timer));
+    if (!r.ok) return null;
+    const buffer = Buffer.from(await r.arrayBuffer());
+    if (buffer.length > 8 * 1024 * 1024) return null;
+    return analisarPngCapa(buffer);
+  } catch { return null; }
+}
+function inferirCorDaTarefa({ arquivo, inicio, filamentos, pctCapa }) {
+  const registradas = [...new Set((filamentos || [])
+    .map((f) => normalizarHex(f.cor_destino || f.cor)).filter(Boolean))];
+  const origens = (filamentos || [])
+    .map((f) => ({ hex: normalizarHex(f.cor_origem), gramas: numero(f.gramas) || 0 }))
+    .filter((f) => f.hex);
+  const coresOrigem = [...new Set(origens.map((f) => nomeCorHexReferencia(f.hex)).filter(Boolean))];
+  let resultado;
+  if (pctCapa) {
+    resultado = aplicarRegraCor({
+      arquivo, inicio,
+      corReferencia: corReferenciaDaCapa(pctCapa),
+      fonte: "capa+regra-do-senhor",
+      pct: pctCapa,
+    });
+  } else if (coresOrigem.length > 1) {
+    resultado = {
+      cor_referencia: "multicolorido",
+      cor_inferida: null,
+      cor_fonte: "sourceColor-multicolorido",
+      cor_confianca: "ambigua",
+      cor_referencia_pct: null,
+      cor_observacao: "Mais de uma cor de referência no mapeamento; desconto em um rolo só não é forçado.",
+      cor_multicolorido: true,
+    };
+  } else if (coresOrigem.length === 1) {
+    resultado = aplicarRegraCor({
+      arquivo, inicio,
+      corReferencia: coresOrigem[0],
+      fonte: "sourceColor+regra-do-senhor",
+    });
+  } else {
+    resultado = aplicarRegraCor({ arquivo, inicio, corReferencia: null });
+  }
+  resultado.cor_registrada_bambu = registradas;
+  resultado.cor_classificado_em = new Date().toISOString().slice(0, 10);
+  return resultado;
+}
+
+// ---------- histórico de tarefas da nuvem (somente leitura) ----------
+// GET /v1/user-service/my/tasks é o endereço que o próprio Bambu Studio usa
+// para a tela de histórico; não é API pública oficial, então pode mudar sem
+// aviso. A sincronização é espaçada (cache de 6h no banco, mínimo de 1 min
+// entre tentativas mesmo forçando) porque consulta agressiva nesse endereço
+// já fez a Bambu limitar contas de terceiros. Nada aqui comanda a impressora.
+//
+// Semântica observada pela comunidade (OpenBambuAPI):
+// - status 2 = concluída; 3 = cancelada ou falhou (não distingue);
+// - weight/costTime são estimativa do fatiador para a peça inteira;
+// - duração real = endTime - startTime;
+// - amsDetailMapping traz material/cor/gramas por filamento.
+function normalizarTarefa(t) {
+  if (!t || t.id === undefined || t.id === null) return null;
+  const inicio = t.startTime ? new Date(t.startTime) : null;
+  const fim = t.endTime ? new Date(t.endTime) : null;
+  const inicioOk = inicio && !isNaN(inicio) ? inicio : null;
+  const fimOk = fim && !isNaN(fim) ? fim : null;
+  const status = numero(t.status);
+  const resultado = status === 2 ? "concluida" : status === 3 ? "falhou" : "imprimindo";
+  const duracao = inicioOk && fimOk && resultado !== "imprimindo"
+    ? Math.max(0, Math.round((fimOk - inicioOk) / 1000)) : null;
+  // Preserva origem (referência do modelo) e destino (o que a Bambu
+  // registrou) separados: sem AMS eles divergem, e é a referência que
+  // manda na cor real pela regra do senhor.
+  const filamentos = (Array.isArray(t.amsDetailMapping) ? t.amsDetailMapping : []).map((f) => ({
+    tipo: f.filamentType || f.targetFilamentType || f.sourceFilamentType || "",
+    tipo_origem: f.sourceFilamentType || null,
+    tipo_destino: f.targetFilamentType || f.filamentType || null,
+    cor: normalizarHex(f.targetColor || f.sourceColor),
+    cor_origem: normalizarHex(f.sourceColor),
+    cor_destino: normalizarHex(f.targetColor),
+    gramas: numero(f.weight),
+  })).filter((f) => f.tipo || f.gramas);
+  return {
+    serial: t.deviceId ? String(t.deviceId) : null,
+    impressora_nome: t.deviceName || null,
+    arquivo: t.title || t.designTitle || "Impressão",
+    tarefa_id: String(t.id),
+    inicio: inicioOk ? inicioOk.toISOString() : null,
+    fim: resultado === "imprimindo" ? null : (fimOk ? fimOk.toISOString() : null),
+    duracao_seg: duracao,
+    resultado,
+    capa_url: typeof t.cover === "string" && /^https:\/\//.test(t.cover) ? t.cover : null,
+    gramas: numero(t.weight),
+    tempo_estimado_seg: numero(t.costTime) ? Math.round(numero(t.costTime)) : null,
+    origem: "bambu-cloud",
+    status_bambu: status === null ? null : Math.round(status),
+    dados: {
+      origem: "bambu-cloud",
+      capa: typeof t.cover === "string" ? t.cover : null,
+      gramas: numero(t.weight),
+      comprimentoM: numero(t.length),
+      tempoEstimadoSeg: numero(t.costTime),
+      placa: numero(t.plateIndex),
+      placaNome: t.plateName || null,
+      modelo: t.deviceModel || null,
+      modo: t.mode || null,
+      filamentos,
+      // Sem capa analisada ainda: nome explícito/exceção/sourceColor.
+      // A sincronização refina com a capa e preserva classificação já
+      // gravada no banco (ver acaoHistorico).
+      ...inferirCorDaTarefa({
+        arquivo: t.title || t.designTitle || "Impressão",
+        inicio: inicioOk ? inicioOk.toISOString() : null,
+        filamentos,
+      }),
+    },
+  };
+}
+
+async function acaoHistorico(jwt, forcar) {
+  const contas = await sbRest(jwt, "bambu_conta?select=access_token&id=eq.1");
+  const conta = contas && contas[0];
+  if (!conta || !conta.access_token) return { conectado: false };
+
+  const registros = await sbRest(jwt,
+    "configuracoes?select=valor&chave=eq.bambu_historico_sync");
+  const anterior = registros && registros[0] && registros[0].valor
+    ? registros[0].valor : null;
+  const agora = Date.now();
+  const ultimaEm = anterior && anterior.em ? new Date(anterior.em).getTime() : 0;
+  if (ultimaEm && agora - ultimaEm < HISTORICO_INTERVALO_MIN_MS) {
+    return { conectado: true, sincronizado: false, cache: true, ...anterior };
+  }
+  if (!forcar && ultimaEm && agora - ultimaEm < HISTORICO_CACHE_SEGUNDOS * 1000) {
+    return { conectado: true, sincronizado: false, cache: true, ...anterior };
+  }
+
+  // Marca a tentativa antes de chamar a Bambu: dois aparelhos abertos ao
+  // mesmo tempo não disparam duas sincronizações.
+  const tentativa = { ...(anterior || {}), em: new Date().toISOString() };
+  await sbRest(jwt, "configuracoes", {
+    method: "POST",
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: { chave: "bambu_historico_sync", valor: tentativa,
+      atualizado_em: new Date().toISOString() },
+  });
+
+  // Paginado por offset, como o Bambu Studio: 50 por página, teto de 500
+  // tarefas por sincronização (a nuvem guarda cerca de 90 dias).
+  const tarefas = [];
+  let total = null;
+  for (let offset = 0; offset < 500; offset += 50) {
+    const r = await bambuFetch(
+      "/v1/user-service/my/tasks?limit=50&offset=" + offset,
+      { token: conta.access_token });
+    if (r.status === 401) { const e = new Error("token_expirado"); e.codigo = "token_expirado"; throw e; }
+    if (erroCloudflare(r.status, r.texto)) {
+      throw new Error("A proteção da Bambu barrou a leitura do histórico agora. Tente de novo mais tarde.");
+    }
+    if (!r.dados || !Array.isArray(r.dados.hits)) {
+      throw new Error("A Bambu não devolveu o histórico de impressões (HTTP " + r.status + ").");
+    }
+    if (total === null) total = numero(r.dados.total);
+    tarefas.push(...r.dados.hits);
+    if (!r.dados.hits.length) break;
+    if (total !== null && tarefas.length >= total) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  const linhas = tarefas.map(normalizarTarefa).filter(Boolean);
+  // Deduplica dentro da própria resposta antes do upsert.
+  const porId = new Map();
+  for (const l of linhas) porId.set(l.tarefa_id, l);
+  const unicas = [...porId.values()];
+
+  const existentes = await sbRest(jwt,
+    "impressoes_historico?select=tarefa_id,desconto_status,desconto_filamento_id,desconto_gramas,desconto_em,dados&tarefa_id=not.is.null&limit=1000");
+  const porTarefa = new Map((existentes || []).map((e) => [String(e.tarefa_id), e]));
+  const novas = unicas.filter((l) => !porTarefa.has(l.tarefa_id)).length;
+  // Sugestão de desconto só para impressão concluída recente (7 dias) e
+  // ainda não tratada; histórico antigo importado não gera sugestão
+  // retroativa, e resincronizar nunca desfaz desconto já confirmado/ignorado.
+  const seteDias = Date.now() - 7 * 24 * 3600 * 1000;
+  // Cor: classificação já gravada (ex.: análise das capas do histórico
+  // importado) é preservada na resincronização; registro novo ou ainda
+  // sem classificação ganha análise da capa da placa, quando houver.
+  const camposCor = ["cor_referencia", "cor_inferida", "cor_fonte",
+    "cor_confianca", "cor_referencia_pct", "cor_registrada_bambu",
+    "cor_observacao", "cor_multicolorido", "cor_classificado_em"];
+  const paraAnalisar = [];
+  for (const l of unicas) {
+    const ex = porTarefa.get(l.tarefa_id);
+    const dadosEx = ex && ex.dados ? ex.dados : null;
+    if (dadosEx && dadosEx.cor_classificado_em && dadosEx.cor_fonte) {
+      for (const campo of camposCor) {
+        if (dadosEx[campo] !== undefined) l.dados[campo] = dadosEx[campo];
+      }
+    } else if (l.capa_url) {
+      paraAnalisar.push(l);
+    }
+  }
+  for (let i = 0; i < paraAnalisar.length; i += 4) {
+    await Promise.all(paraAnalisar.slice(i, i + 4).map(async (l) => {
+      const pct = await analisarCapaUrl(l.capa_url);
+      if (pct) {
+        Object.assign(l.dados, inferirCorDaTarefa({
+          arquivo: l.arquivo, inicio: l.inicio,
+          filamentos: l.dados.filamentos, pctCapa: pct,
+        }));
+      }
+    }));
+  }
+  for (const l of unicas) {
+    const ex = porTarefa.get(l.tarefa_id);
+    if (ex) {
+      l.desconto_status = ex.desconto_status || "historico";
+      l.desconto_filamento_id = ex.desconto_filamento_id || null;
+      l.desconto_gramas = ex.desconto_gramas ?? null;
+      l.desconto_em = ex.desconto_em || null;
+    } else {
+      l.desconto_status = l.resultado === "concluida" && l.gramas > 0 &&
+        l.fim && new Date(l.fim).getTime() >= seteDias ? "pendente" : "historico";
+    }
+  }
+
+  for (let i = 0; i < unicas.length; i += 50) {
+    await sbRest(jwt, "impressoes_historico?on_conflict=tarefa_id", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: unicas.slice(i, i + 50),
+    });
+  }
+
+  const resultado = {
+    em: new Date().toISOString(),
+    totalNuvem: total,
+    importadas: unicas.length,
+    novas,
+  };
+  await sbRest(jwt, "configuracoes", {
+    method: "POST",
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: { chave: "bambu_historico_sync", valor: resultado,
+      atualizado_em: new Date().toISOString() },
+  });
+  return { conectado: true, sincronizado: true, cache: false, ...resultado };
 }
 
 async function acaoEstado(jwt, forcar) {
@@ -551,6 +1169,7 @@ async function acaoEstado(jwt, forcar) {
         const estado = print ? dados.estado : (d.online === false ? "offline" : anterior.estado || "pronta");
         if (print) {
           await notificarInicio(jwt, anterior, dados, d);
+          await registrarErros(jwt, dados, d).catch(() => {});
           await registrarHistorico(jwt, anterior, dados, d);
         }
         await sbRest(jwt, "impressoras_estado", {
@@ -588,6 +1207,7 @@ export default async function handler(req, res) {
     const corpo = await lerCorpo(req);
     if (corpo.acao === "conectar") return json(res, 200, await acaoConectar(sessao.jwt, corpo));
     if (corpo.acao === "estado") return json(res, 200, await acaoEstado(sessao.jwt, !!corpo.forcar));
+    if (corpo.acao === "historico") return json(res, 200, await acaoHistorico(sessao.jwt, !!corpo.forcar));
     return json(res, 400, { erro: "Ação desconhecida." });
   } catch (e) {
     if (e && e.codigo === "token_expirado") {
@@ -598,4 +1218,4 @@ export default async function handler(req, res) {
 }
 
 // Exportados só para teste local.
-export { normalizar, formatarHms, coletarTelemetria, notificarInicio };
+export { normalizar, formatarHms, coletarTelemetria, notificarInicio, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };

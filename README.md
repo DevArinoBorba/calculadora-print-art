@@ -176,13 +176,53 @@ acesso. A senha nunca é guardada; só o token fica no banco (tabela
 90 dias — depois é só conectar de novo. Botão **Desconectar** apaga o
 token e os estados salvos.
 
+O **Histórico de impressões** importa as tarefas da nuvem da Bambu
+(endereço não oficial `GET /v1/user-service/my/tasks`, o mesmo que o Bambu
+Studio usa; pode mudar sem aviso): peça, capa, início/fim, duração real,
+gramas e tempo estimado do fatiador, material/cor e sucesso ou
+falha/cancelamento, sem duplicar (chave é o id da tarefa). Estatísticas no
+topo do card: total, taxa de sucesso, horas impressas e filamento estimado.
+A sincronização é espaçada — automática no máximo a cada 6 horas ao abrir o
+aplicativo, botão **Importar da Bambu** força respeitando 1 minuto entre
+tentativas. A nuvem guarda cerca de 90 dias; impressão só por cartão/rede
+local pode não aparecer. Para impressão concluída recente, o card sugere
+**descontar as gramas do estoque**, sempre com confirmação — nada é
+descontado sozinho, e histórico antigo importado não gera sugestão
+retroativa.
+
+**Cor real sem AMS (regra do senhor):** o mapeamento da Bambu pode
+registrar branco mesmo quando a peça saiu de outra cor. Vale a cor da
+referência/modelo: branco no branco, vermelho no vermelho, preto no
+preto e verde depois que ele comprou o verde (compras: branco
+26/11/2026, preto 30/11/2026, vermelho 04/12/2026, verde 15/12/2026;
+antes de uma cor existir ela não é atribuída). No histórico importado
+ele só tinha essas quatro cores, então referência de outra cor (azul,
+rosa, amarelo etc.) fica **ambígua/a confirmar**, sem forçar substituição
+e sem inferir pele/nude. Exceções dele: adaptador/suporte HyperX
+QuadCast foi todo branco e o carretel reutilizável MaxPrandtl foi
+impresso em preto. O banco guarda, em `dados`, `cor_referencia`,
+`cor_inferida`, `cor_fonte`, `cor_confianca` e o registro original da
+Bambu separado (`cor_registrada_bambu`, `cor_origem`/`cor_destino` por
+filamento). A classificação vem do nome explícito do arquivo, do
+`sourceColor` e da análise dos pixels da capa da placa (decodificador
+PNG mínimo no servidor, sem dependências; capas fora do formato
+suportado caem para nome/`sourceColor`). Classificação já gravada é
+preservada na resincronização. A sugestão de desconto pré-seleciona o
+rolo **PETG da cor inferida**, mas continua exigindo a confirmação dele.
+
+Erros HMS aparecem traduzidos no card da impressora e ficam guardados no
+card **Erros da impressora** (ativo/resolvido, ocorrências, primeira/última
+vez, link para a wiki oficial). O card da impressora também mostra etapa
+atual, camada, horas impressas acumuladas, luz da câmara, cartão SD e as
+quatro ventoinhas.
+
 Limites honestos: é **somente leitura** (a Bambu permite terceiros lerem o
 estado; comandar/pausar continua só nos aplicativos dela). A câmera não
 vem pela nuvem. Para não cair na regra da Bambu contra abrir/fechar
 conexão toda hora (ban de 24h a 7 dias), o estado fica em cache no banco
 e renova no máximo a cada 3 minutos enquanto o aplicativo está aberto —
 não é tempo real de segundo em segundo, e com o aplicativo fechado nada é
-consultado (o histórico só registra o que foi visto com ele aberto).
+consultado.
 
 ## Relatório do mês (aba Caixa)
 

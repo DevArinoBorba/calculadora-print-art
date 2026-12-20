@@ -319,6 +319,48 @@
   .imp-faixa .imp-progresso-info b{color:#fff;}
   #bambuContaInfo{display:block; background:var(--cinza); border:1px solid var(--borda);
     border-radius:12px; padding:10px 13px; margin-bottom:14px; color:var(--muted);}
+
+  /* ===== histórico de impressões + erros HMS ===== */
+  .hist-imp-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .hist-imp-stats>div{background:var(--cinza); border:1px solid var(--borda);
+    border-radius:13px; padding:10px 12px; min-width:0;}
+  .hist-imp-stats .rot{color:var(--muted); font-weight:800; font-size:.68rem;
+    text-transform:uppercase; letter-spacing:.6px; display:block; margin-bottom:3px;}
+  .hist-imp-stats b{font-size:1.05rem; font-variant-numeric:tabular-nums;}
+  .hist-imp-item{display:flex; gap:12px; background:var(--cinza);
+    border:1.5px solid var(--borda); border-radius:14px; padding:11px 12px; margin-bottom:10px;}
+  .hist-imp-capa{width:58px; height:58px; flex:none; border-radius:10px; object-fit:cover;
+    background:#e9e9ed; border:1px solid var(--borda);}
+  .hist-imp-semcapa{width:58px; height:58px; flex:none; border-radius:10px;
+    background:#111113; color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:1.3rem;}
+  .hist-imp-info{flex:1; min-width:0;}
+  .hist-imp-nome{font-weight:800; line-height:1.3; overflow-wrap:anywhere;}
+  .hist-imp-detalhe{font-size:.8rem; color:var(--muted); margin-top:3px; line-height:1.5;}
+  .selo-resultado{display:inline-block; font-size:.68rem; font-weight:800; border-radius:6px;
+    padding:2px 7px; margin-left:6px; vertical-align:1px; color:#fff; background:#1faa55;}
+  .selo-resultado.falhou{background:var(--vermelho);}
+  .selo-resultado.imprimindo{background:#f0a500;}
+  .desconto-box{margin-top:10px; background:#fff7e6; border:1.5px solid #f5c04e;
+    border-radius:12px; padding:11px 12px;}
+  .desconto-box .titulo{font-weight:800; font-size:.9rem; color:#7a5200;}
+  .desconto-box select{width:100%; margin-top:8px; padding:11px; border:1.5px solid var(--borda);
+    border-radius:11px; background:#fff; font-size:.95rem; color:var(--texto);}
+  .desconto-acoes{display:flex; gap:8px; margin-top:9px;}
+  .desconto-acoes button{flex:1; border-radius:10px; padding:10px 6px; font-weight:800;
+    font-size:.9rem; cursor:pointer; font-family:inherit;}
+  .btn-descontar{border:none; background:#1faa55; color:#fff;}
+  .btn-ignorar-desconto{border:1.5px solid var(--borda); background:#fff; color:var(--muted);}
+  .erro-item{background:#fdeef1; border:1.5px solid #f6c6d0; border-radius:14px;
+    padding:12px 14px; margin-bottom:10px;}
+  .erro-item.resolvido{background:var(--cinza); border-color:var(--borda);}
+  .erro-codigo{font-weight:800; font-size:.82rem; color:var(--vermelho-escuro);
+    font-variant-numeric:tabular-nums;}
+  .erro-item.resolvido .erro-codigo{color:var(--muted);}
+  .erro-desc{font-weight:700; margin-top:3px; line-height:1.45;}
+  .erro-detalhe{font-size:.8rem; color:var(--muted); margin-top:4px; line-height:1.5;}
+  .erro-detalhe a{color:var(--vermelho); font-weight:700;}
+  @media (min-width:900px){ .hist-imp-stats{grid-template-columns:repeat(4,1fr);} }
   @media (min-width:900px){
     .imp-grade{grid-template-columns:repeat(4,1fr);}
     .imp-pct{font-size:2.9rem;}
@@ -1041,8 +1083,16 @@
       <p class="aviso" id="bambuAviso2"></p>
     </section>
     <section class="card">
-      <div class="hist-topo"><h2>Impressões concluídas</h2></div>
+      <div class="hist-topo"><h2>Histórico de impressões</h2>
+        <button class="link-btn" type="button" id="bambuImportarHistorico">Importar da Bambu</button></div>
+      <p class="aviso" style="display:block" id="historicoSyncInfo">Histórico da nuvem da Bambu:
+        peça, capa, gramas e tempo de cada impressão. Gramas e tempo estimado vêm do fatiador.</p>
+      <div id="impressoesStats"></div>
       <div id="impressoesHistorico"></div>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Erros da impressora</h2></div>
+      <div id="impressoraErros"></div>
     </section>
   </section>
 
@@ -3756,18 +3806,29 @@
       var cel = function(rot, val){
         return '<div><span class="rot">' + rot + '</span><b>' + val + '</b></div>';
       };
+      var horasImp = horasImpressoraTxt(imp.serial);
       html += '<div class="imp-grade">' +
         cel("Tempo restante", imprimindo ? tempoRestanteTxt(d.restanteMin) : "—") +
         cel("Termina às", imprimindo ? horaTxt(d.terminaEm) : "—") +
+        cel("Etapa", d.etapaTexto ? esc(d.etapaTexto) : "—") +
+        cel("Camada", d.camadaTotal ? (d.camadaAtual || 0) + " de " + d.camadaTotal : "—") +
         cel("Bico", d.bicoTemp != null ? Math.round(d.bicoTemp) + "°C" +
-          (d.bicoAlvo ? " / " + Math.round(d.bicoAlvo) + "°C" : "") : "—") +
+          (d.bicoAlvo ? " / " + Math.round(d.bicoAlvo) + "°C" : "") +
+          (d.bicoDiametro ? " · " + esc(d.bicoDiametro) + " mm" : "") : "—") +
         cel("Mesa", d.mesaTemp != null ? Math.round(d.mesaTemp) + "°C" +
           (d.mesaAlvo ? " / " + Math.round(d.mesaAlvo) + "°C" : "") : "—") +
         cel("Velocidade", d.velocidadePct != null ? d.velocidadePct + "%" : "—") +
-        cel("Wi-Fi", d.wifi ? esc(d.wifi) : "—");
-      if (d.ventoinhas && (d.ventoinhas.peca != null || d.ventoinhas.auxiliar != null)) {
+        cel("Wi-Fi", d.wifi ? esc(d.wifi) : "—") +
+        cel("Horas impressas", horasImp) +
+        cel("Luz da câmara", d.luzCamara ? (d.luzCamara === "on" ? "Ligada" : "Desligada") : "—") +
+        cel("Cartão SD", d.sdcard ? "Inserido" : "—") +
+        cel("Início", d.inicioEm ? dataHoraTxt(d.inicioEm) : "—");
+      if (d.ventoinhas && (d.ventoinhas.peca != null || d.ventoinhas.auxiliar != null ||
+          d.ventoinhas.dissipador != null || d.ventoinhas.camara != null)) {
         html += cel("Ventoinha da peça", (d.ventoinhas.peca || 0) + "%") +
-          cel("Ventoinha auxiliar", (d.ventoinhas.auxiliar || 0) + "%");
+          cel("Ventoinha auxiliar", (d.ventoinhas.auxiliar || 0) + "%") +
+          cel("Ventoinha do dissipador", (d.ventoinhas.dissipador || 0) + "%") +
+          cel("Ventoinha da câmara", (d.ventoinhas.camara || 0) + "%");
       }
       (d.filamentos || []).forEach(function(f){
         html += cel("Filamento " + esc(f.origem || ""),
@@ -3775,10 +3836,14 @@
             ? " · " + f.restantePct + "%" : ""));
       });
       html += '</div>';
-      if ((d.errosHms && d.errosHms.length) || d.erroImpressao) {
-        html += '<div class="imp-erro">⚠ A impressora avisou um problema' +
-          (d.errosHms && d.errosHms.length ? ": " + esc(d.errosHms.join(", ")) : "") +
-          '. Confira na tela dela ou no Bambu Handy.</div>';
+      if ((d.errosTraduzidos && d.errosTraduzidos.length) || d.erroImpressao) {
+        html += '<div class="imp-erro">⚠ ' +
+          (d.errosTraduzidos && d.errosTraduzidos.length
+            ? d.errosTraduzidos.map(function(e){
+                return esc(e.descricao) + ' <span style="opacity:.75">(' + esc(e.codigo) + ')</span>';
+              }).join("<br>")
+            : esc(d.erroImpressaoTexto || "A impressora avisou um problema.")) +
+          '<br>Detalhes no card Erros da impressora, aqui embaixo.</div>';
       }
       // vinculo manual com pedido em producao
       var pedidos = pedidosAprovados().filter(function(p){
@@ -3861,24 +3926,244 @@
         : "";
     }
   }
+  var historicoImpressoes = [];
+  var historicoSyncTentado = false;
+  var historicoSincronizando = false;
+  function horasTxt(seg){
+    if (!seg) return "0h";
+    var h = seg / 3600;
+    return (h >= 100 ? Math.round(h) : Math.round(h * 10) / 10).toString().replace(".", ",") + "h";
+  }
+  function horasImpressoraTxt(serial){
+    var seg = 0, achou = false;
+    historicoImpressoes.forEach(function(h){
+      if (serial && h.serial && h.serial !== serial) return;
+      if (h.duracao_seg) { seg += parseFloat(h.duracao_seg) || 0; achou = true; }
+    });
+    return achou ? horasTxt(seg) : "—";
+  }
+  function gramasTxt(g){
+    if (g === null || g === undefined) return null;
+    var n = parseFloat(g);
+    if (isNaN(n)) return null;
+    return (Math.round(n * 10) / 10).toString().replace(".", ",") + " g";
+  }
+  // Melhor rolo do estoque para a sugestão: primeiro a cor inferida pela
+  // regra do senhor (referência do modelo = cor impressa, mesmo se a
+  // Bambu registrou branco sem AMS), pré-selecionando o rolo PETG dessa
+  // cor. Sem cor inferida, cai para material/cor do registro da nuvem.
+  // A sugestão nunca desconta sozinha: o senhor confirma no botão.
+  var CORES_CONHECIDAS = [
+    ["preto", 0, 0, 0], ["branco", 255, 255, 255], ["vermelho", 220, 30, 40],
+    ["verde", 30, 160, 70], ["azul", 30, 90, 220], ["amarelo", 245, 200, 30],
+    ["laranja", 245, 130, 30], ["rosa", 245, 150, 190], ["roxo", 140, 70, 200],
+    ["cinza", 140, 140, 140], ["marrom", 130, 80, 50], ["pele", 240, 200, 170],
+    ["nude", 225, 190, 160], ["bege", 225, 205, 175], ["dourado", 200, 165, 60],
+    ["prata", 190, 190, 195]
+  ];
+  function nomeCorHex(hex){
+    var m = String(hex || "").match(/^#?([0-9a-f]{6})/i);
+    if (!m) return null;
+    var r = parseInt(m[1].slice(0, 2), 16), g = parseInt(m[1].slice(2, 4), 16),
+      b = parseInt(m[1].slice(4, 6), 16), melhor = null, menor = 1e18;
+    CORES_CONHECIDAS.forEach(function(c){
+      var d = (r - c[1]) * (r - c[1]) + (g - c[2]) * (g - c[2]) + (b - c[3]) * (b - c[3]);
+      if (d < menor) { menor = d; melhor = c[0]; }
+    });
+    return melhor;
+  }
+  function filamentoSugerido(h){
+    if (!filamentos.length) return null;
+    var corInferida = h.dados && h.dados.cor_inferida;
+    if (corInferida) {
+      var daCor = filamentos.filter(function(f){
+        return String(f.cor || "").toLowerCase().indexOf(corInferida) >= 0;
+      });
+      var petgDaCor = daCor.filter(function(f){
+        return String(f.material || "").toUpperCase() === "PETG";
+      })[0];
+      if (petgDaCor) return petgDaCor;
+      if (daCor.length) return daCor[0];
+    }
+    var fils = (h.dados && h.dados.filamentos) || [];
+    var principal = fils.slice().sort(function(a, b){
+      return (parseFloat(b.gramas) || 0) - (parseFloat(a.gramas) || 0);
+    })[0] || {};
+    var tipo = String(principal.tipo || "").toUpperCase();
+    var corNome = nomeCorHex(principal.cor);
+    var candidatos = filamentos.filter(function(f){
+      return !tipo || String(f.material || "").toUpperCase() === tipo;
+    });
+    if (!candidatos.length) candidatos = filamentos;
+    if (corNome) {
+      var exato = candidatos.filter(function(f){
+        return String(f.cor || "").toLowerCase().indexOf(corNome) >= 0;
+      })[0];
+      if (exato) return exato;
+    }
+    return candidatos[0] || null;
+  }
+  function renderHistoricoImpressoes(){
+    var el = $("impressoesHistorico"), stats = $("impressoesStats");
+    if (!el) return;
+    var linhas = historicoImpressoes;
+    if (stats) {
+      if (!linhas.length) { stats.innerHTML = ""; }
+      else {
+        var concluidas = linhas.filter(function(h){ return h.resultado === "concluida"; });
+        var falhas = linhas.filter(function(h){ return h.resultado === "falhou"; });
+        var terminadas = concluidas.length + falhas.length;
+        var segTotal = linhas.reduce(function(soma, h){
+          return soma + (parseFloat(h.duracao_seg) || 0);
+        }, 0);
+        var gramasTotal = concluidas.reduce(function(soma, h){
+          return soma + (parseFloat(h.gramas) || 0);
+        }, 0);
+        var agora = new Date();
+        var noMes = linhas.filter(function(h){
+          var d = h.fim ? new Date(h.fim) : null;
+          return d && d.getFullYear() === agora.getFullYear() &&
+            d.getMonth() === agora.getMonth();
+        }).length;
+        var cel = function(rot, val){
+          return '<div><span class="rot">' + rot + '</span><b>' + val + '</b></div>';
+        };
+        stats.innerHTML = '<div class="hist-imp-stats">' +
+          cel("Impressões", linhas.length + " · " + noMes + " no mês") +
+          cel("Taxa de sucesso", terminadas
+            ? Math.round(concluidas.length / terminadas * 100) + "% (" +
+              concluidas.length + " ok · " + falhas.length + " falhou/cancelou)"
+            : "—") +
+          cel("Horas impressas", horasTxt(segTotal)) +
+          cel("Filamento (estimado)", gramasTotal >= 1000
+            ? (Math.round(gramasTotal / 100) / 10).toString().replace(".", ",") + " kg"
+            : gramasTxt(gramasTotal) || "—") +
+          '</div>';
+      }
+    }
+    if (!linhas.length) {
+      el.innerHTML = '<p class="hist-vazio">Nenhuma impressão registrada ainda. ' +
+        'Toque em Importar da Bambu para trazer o histórico da nuvem.</p>';
+      return;
+    }
+    el.innerHTML = linhas.slice(0, 60).map(function(h){
+      var dur = h.duracao_seg ? tempoRestanteTxt(h.duracao_seg / 60) : null;
+      var est = h.tempo_estimado_seg ? tempoRestanteTxt(h.tempo_estimado_seg / 60) : null;
+      var rotulo = h.resultado === "falhou" ? "Falhou/cancelou"
+        : h.resultado === "imprimindo" ? "Imprimindo" : "Concluída";
+      var partes = [];
+      if (h.impressora_nome) partes.push(esc(h.impressora_nome));
+      partes.push(dataHoraTxt(h.fim || h.inicio));
+      if (dur) partes.push("duração " + dur);
+      else if (est) partes.push("tempo estimado " + est);
+      var g = gramasTxt(h.gramas);
+      if (g) partes.push(g + " estimados");
+      var fils = ((h.dados && h.dados.filamentos) || []).map(function(f){
+        var fg = gramasTxt(f.gramas);
+        return esc(f.tipo || "Filamento") + (fg ? " " + fg : "");
+      });
+      if (fils.length) partes.push(fils.join(" + "));
+      if (h.dados && h.dados.cor_inferida) {
+        partes.push("cor inferida: " + esc(h.dados.cor_inferida));
+      } else if (h.dados && h.dados.cor_referencia) {
+        partes.push("cor a confirmar (referência " + esc(h.dados.cor_referencia) + ")");
+      }
+      if (h.desconto_status === "descontado") {
+        partes.push("✓ " + (gramasTxt(h.desconto_gramas) || "") + " descontados do estoque");
+      }
+      var capa = h.capa_url || (h.dados && h.dados.capa);
+      var html = '<div class="hist-imp-item">' +
+        (capa
+          ? '<img class="hist-imp-capa" src="' + esc(capa) + '" alt="" loading="lazy" ' +
+            'onerror="this.style.display=\'none\'">'
+          : '<div class="hist-imp-semcapa" aria-hidden="true">🖨</div>') +
+        '<div class="hist-imp-info"><div class="hist-imp-nome">' +
+        esc(h.arquivo || "Impressão") +
+        '<span class="selo-resultado ' + esc(h.resultado || "") + '">' + rotulo + '</span></div>' +
+        '<div class="hist-imp-detalhe">' + partes.join(" · ") + '</div>';
+      if (h.desconto_status === "pendente" && parseFloat(h.gramas) > 0 && filamentos.length) {
+        var sugerido = filamentoSugerido(h);
+        html += '<div class="desconto-box"><div class="titulo">Descontar ' +
+          gramasTxt(h.gramas) + ' do estoque?</div>' +
+          '<select data-desconto-sel="' + h.id + '" aria-label="Filamento para descontar">' +
+          filamentos.map(function(f){
+            return '<option value="' + f.id + '"' +
+              (sugerido && f.id === sugerido.id ? " selected" : "") + '>' +
+              esc(nomeFilamento(f)) + " (" + Math.round(f.peso_restante_g) + " g)</option>";
+          }).join("") + '</select>' +
+          '<div class="desconto-acoes">' +
+          '<button type="button" class="btn-descontar" data-descontar="' + h.id + '">Descontar</button>' +
+          '<button type="button" class="btn-ignorar-desconto" data-ignorar-desconto="' + h.id + '">Ignorar</button>' +
+          '</div></div>';
+      }
+      return html + '</div></div>';
+    }).join("") +
+    (linhas.length > 60
+      ? '<p class="hist-vazio">Mostrando as 60 mais recentes de ' + linhas.length +
+        ' impressões guardadas.</p>' : "");
+  }
   function carregarHistoricoImpressoes(){
     if (!sb || !usuarioAtual) return;
-    sb.from("impressoes_historico").select("*")
-      .order("fim", { ascending: false }).limit(20)
+    sb.from("impressoes_historico")
+      .select("id,serial,impressora_nome,arquivo,tarefa_id,inicio,fim,duracao_seg," +
+        "resultado,capa_url,gramas,tempo_estimado_seg,origem,desconto_status," +
+        "desconto_gramas,dados")
+      .order("fim", { ascending: false, nullsFirst: false }).limit(500)
       .then(function(res){
-        var el = $("impressoesHistorico");
+        if (res.error) return;
+        historicoImpressoes = res.data || [];
+        renderHistoricoImpressoes();
+        renderImpressoras();
+      }).catch(function(){});
+  }
+  function sincronizarHistorico(forcar){
+    if (!sb || !usuarioAtual || historicoSincronizando) return;
+    historicoSincronizando = true;
+    var info = $("historicoSyncInfo");
+    if (forcar && info) info.textContent = "Importando o histórico da Bambu…";
+    chamarBambu({ acao: "historico", forcar: !!forcar })
+      .then(function(dados){
+        if (info && dados && dados.conectado) {
+          info.textContent = "Histórico da nuvem da Bambu" +
+            (dados.em ? " · sincronizado em " + dataHoraTxt(dados.em) : "") +
+            (dados.importadas != null ? " · " + dados.importadas + " impressões na nuvem" : "") +
+            (dados.novas ? " · " + dados.novas + " novas" : "") +
+            ". Gramas e tempo estimado vêm do fatiador.";
+        }
+        carregarHistoricoImpressoes();
+      })
+      .catch(function(err){
+        if (info && forcar) {
+          info.textContent = "Não consegui importar agora: " + err.message;
+        }
+      })
+      .finally(function(){ historicoSincronizando = false; });
+  }
+  function carregarErrosImpressora(){
+    if (!sb || !usuarioAtual) return;
+    sb.from("impressora_erros").select("*")
+      .order("ativo", { ascending: false })
+      .order("ultima_vez", { ascending: false }).limit(30)
+      .then(function(res){
+        var el = $("impressoraErros");
         if (!el || res.error) return;
         var linhas = res.data || [];
-        el.innerHTML = linhas.length ? linhas.map(function(h){
-          var dur = h.duracao_seg ? tempoRestanteTxt(h.duracao_seg / 60) : "—";
-          return '<div class="cx-item"><div class="info">' +
-            '<div class="desc">' + (h.resultado === "falhou" ? "❌ " : "✅ ") +
-            esc(h.arquivo || "Impressão") + '</div>' +
-            '<div class="detalhe">' + esc(h.impressora_nome || "") + " · " +
-            dataHoraTxt(h.fim) + " · duração " + dur + '</div></div></div>';
+        el.innerHTML = linhas.length ? linhas.map(function(e){
+          return '<div class="erro-item' + (e.ativo ? "" : " resolvido") + '">' +
+            '<div class="erro-codigo">' + (e.ativo ? "⚠ Ativo agora · " : "Resolvido · ") +
+            esc(e.codigo) + '</div>' +
+            '<div class="erro-desc">' + esc(e.descricao || "A impressora avisou um problema.") + '</div>' +
+            '<div class="erro-detalhe">' +
+            esc(e.impressora_nome || "") +
+            (e.arquivo ? " · " + esc(e.arquivo) : "") +
+            "<br>Primeira vez em " + dataHoraTxt(e.primeira_vez) +
+            " · última em " + dataHoraTxt(e.ultima_vez) +
+            (e.ocorrencias > 1 ? " · " + e.ocorrencias + " ocorrências" : "") +
+            '<br><a href="https://wiki.bambulab.com/en/hms/home" target="_blank" ' +
+            'rel="noopener">Ver na wiki oficial da Bambu</a></div></div>';
         }).join("")
-        : '<p class="hist-vazio">Nenhuma impressão concluída registrada ainda. ' +
-          'Quando uma impressão terminar com o aplicativo aberto, ela aparece aqui.</p>';
+        : '<p class="hist-vazio">Nenhum erro registrado. Quando a impressora avisar ' +
+          'um problema (código HMS) com o aplicativo aberto, ele aparece aqui traduzido.</p>';
       }).catch(function(){});
   }
   function carregarImpressoras(forcar){
@@ -3889,6 +4174,11 @@
         bambuEstado = dados;
         renderImpressoras();
         carregarHistoricoImpressoes();
+        carregarErrosImpressora();
+        if (dados.conectado && !dados.tokenExpirado && !historicoSyncTentado) {
+          historicoSyncTentado = true;
+          sincronizarHistorico(false);
+        }
       })
       .catch(function(){ /* mantem o ultimo estado conhecido */ })
       .finally(function(){ bambuCarregando = false; });
@@ -3935,6 +4225,61 @@
     avisoBambu("bambuAviso2", "Atualizando…", true);
     carregarImpressoras(true);
     setTimeout(function(){ avisoBambu("bambuAviso2", ""); }, 4000);
+  });
+  $("bambuImportarHistorico").addEventListener("click", function(){
+    sincronizarHistorico(true);
+  });
+  $("impressoesHistorico").addEventListener("click", function(e){
+    var btnDescontar = e.target.closest("[data-descontar]");
+    var btnIgnorar = e.target.closest("[data-ignorar-desconto]");
+    if (btnIgnorar) {
+      var idIgnorar = btnIgnorar.getAttribute("data-ignorar-desconto");
+      btnIgnorar.disabled = true;
+      sb.from("impressoes_historico")
+        .update({ desconto_status: "ignorado" }).eq("id", idIgnorar)
+        .then(function(){ carregarHistoricoImpressoes(); })
+        .catch(function(){ btnIgnorar.disabled = false; });
+      return;
+    }
+    if (!btnDescontar) return;
+    var id = btnDescontar.getAttribute("data-descontar");
+    var h = historicoImpressoes.filter(function(x){ return x.id === id; })[0];
+    var sel = document.querySelector('[data-desconto-sel="' + id + '"]');
+    var fil = filamentos.filter(function(f){ return sel && f.id === sel.value; })[0];
+    if (!h || !fil) return;
+    var gramas = Math.round(parseFloat(h.gramas) * 10) / 10;
+    if (!(gramas > 0)) return;
+    if (!window.confirm("Descontar " + gramasTxt(gramas) + " de " +
+        nomeFilamento(fil) + "?\nRestante atual: " +
+        Math.round(fil.peso_restante_g) + " g → " +
+        Math.round(fil.peso_restante_g - gramas) + " g.")) return;
+    btnDescontar.disabled = true;
+    var novoPeso = Math.round((parseFloat(fil.peso_restante_g) - gramas) * 10) / 10;
+    sb.from("filamentos").update({ peso_restante_g: novoPeso }).eq("id", fil.id)
+      .then(function(res){
+        if (res.error) throw res.error;
+        return sb.from("movimentacoes_estoque").insert({
+          filamento_id: fil.id, gramas: -gramas,
+          motivo: "Impressão concluída: " + (h.arquivo || "peça")
+        });
+      })
+      .then(function(res){
+        if (res && res.error) throw res.error;
+        return sb.from("impressoes_historico").update({
+          desconto_status: "descontado",
+          desconto_filamento_id: fil.id,
+          desconto_gramas: gramas,
+          desconto_em: new Date().toISOString()
+        }).eq("id", id);
+      })
+      .then(function(){
+        carregarFilamentos();
+        carregarHistoricoImpressoes();
+      })
+      .catch(function(){
+        btnDescontar.disabled = false;
+        window.alert("Não consegui descontar agora. Confira a internet e tente de novo.");
+      });
   });
   $("bambuDesconectar").addEventListener("click", function(){
     if (!window.confirm("Desconectar a conta Bambu do aplicativo?")) return;
