@@ -369,6 +369,15 @@
   .resumo .valor{font-size:1.3rem; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
   .resumo .valor.verde{color:#1faa55;}
   .resumo .detalhe{font-size:.78rem; color:var(--muted); margin-top:2px;}
+  .lucro-total{background:var(--preto); color:#fff; border-radius:16px; padding:18px;
+    margin:4px 0 16px; cursor:pointer;}
+  .lucro-total .rotulo{font-size:.7rem; font-weight:800; letter-spacing:.8px;
+    text-transform:uppercase; color:#c9c9cf;}
+  .lucro-total .valor{font-size:2rem; font-weight:800; margin-top:4px; color:#2ecc71;
+    font-variant-numeric:tabular-nums; word-break:break-word;}
+  .lucro-total .valor.negativo{color:#ff4d6d;}
+  .lucro-total .detalhe{font-size:.85rem; color:#c9c9cf; margin-top:6px; line-height:1.55;}
+  .lucro-total .detalhe b{color:#fff; font-variant-numeric:tabular-nums;}
   .filtros{display:flex; gap:8px; margin-bottom:14px;}
   .filtros button{flex:1; border:1.5px solid var(--borda); background:#fff; border-radius:11px;
     padding:10px 4px; font-weight:800; font-size:.88rem; color:var(--muted); cursor:pointer; font-family:inherit;}
@@ -696,6 +705,11 @@
   <section class="painel ativo" id="painel-inicio">
     <div id="alertaInicio"></div>
     <div id="avisoPushInicio" style="display:none"></div>
+    <div class="lucro-total mini-clicavel" data-ir="caixa" role="button" tabindex="0">
+      <div class="rotulo">Lucro total da empresa</div>
+      <div class="valor" id="lucroTotalValor">—</div>
+      <div class="detalhe" id="lucroTotalDetalhe">desde o começo</div>
+    </div>
     <div class="resumo">
       <div class="mini"><div class="rotulo" id="rotuloEntradas">Entradas do mês</div>
         <div class="valor verde" id="resumoEntradas">—</div>
@@ -1094,6 +1108,11 @@
   </section>
 
   <section class="painel" id="painel-caixa">
+    <div class="lucro-total">
+      <div class="rotulo">Lucro total da empresa</div>
+      <div class="valor" id="lucroTotalValorCaixa">—</div>
+      <div class="detalhe" id="lucroTotalDetalheCaixa">desde o começo</div>
+    </div>
     <div class="resumo" style="grid-template-columns:1fr 1fr 1fr">
       <div class="mini"><div class="rotulo">Entradas do mês</div>
         <div class="valor verde" id="caixaEntradas">—</div></div>
@@ -2978,10 +2997,11 @@
 
   // ---------- caixa ----------
   var lancamentos = [];
+  var totaisGerais = null; // entradas/saídas desde o começo (lucro total)
   var tipoLancamento = "entrada";
   function mesAtual(){ var d = new Date(); return { ano:d.getFullYear(), mes:d.getMonth() }; }
   function carregarCaixa(){
-    if (!sb || !usuarioAtual) { lancamentos = []; renderCaixa(); renderInicio();
+    if (!sb || !usuarioAtual) { lancamentos = []; totaisGerais = null; renderCaixa(); renderInicio();
       if (typeof carregarRelatorio === "function") carregarRelatorio(); return; }
     var m = mesAtual();
     var ini = m.ano + "-" + String(m.mes + 1).padStart(2, "0") + "-01";
@@ -2995,6 +3015,37 @@
         renderCaixa(); renderInicio();
         if (typeof carregarRelatorio === "function") carregarRelatorio();
       }).catch(function(){ renderCaixa(); renderInicio(); });
+    // lucro total: soma de todos os lançamentos, desde o começo
+    sb.from("lancamentos_caixa").select("tipo,valor")
+      .then(function(res){
+        if (!res.error) {
+          var e = 0, sd = 0;
+          (res.data || []).forEach(function(l){
+            if (l.tipo === "entrada") e += parseFloat(l.valor) || 0;
+            else sd += parseFloat(l.valor) || 0;
+          });
+          totaisGerais = { entradas: e, saidas: sd, saldo: e - sd };
+        }
+        renderLucroTotal();
+      }).catch(function(){});
+  }
+  function renderLucroTotal(){
+    var receber = lerHistorico().filter(function(item){
+      return item.status === "aprovado";
+    }).reduce(function(soma, item){ return soma + faltaOrcamento(item); }, 0);
+    [["lucroTotalValor", "lucroTotalDetalhe"],
+     ["lucroTotalValorCaixa", "lucroTotalDetalheCaixa"]].forEach(function(par){
+      var v = $(par[0]), d = $(par[1]);
+      if (!v || !d) return;
+      if (!usuarioAtual) { v.textContent = "—"; v.className = "valor";
+        d.textContent = "entre com seu usuário para ver"; return; }
+      if (!totaisGerais) { v.textContent = "—"; d.textContent = "desde o começo"; return; }
+      v.textContent = brl(totaisGerais.saldo);
+      v.className = "valor" + (totaisGerais.saldo < 0 ? " negativo" : "");
+      d.innerHTML = "desde o começo · recebido <b>" + brl(totaisGerais.entradas) +
+        "</b> − despesas <b>" + brl(totaisGerais.saidas) + "</b>" +
+        (receber > 0.005 ? " · a receber <b>" + brl(receber) + "</b>" : "");
+    });
   }
   function totaisCaixa(){
     var entradas = 0, saidas = 0;
@@ -3005,6 +3056,7 @@
     return { entradas: entradas, saidas: saidas, saldo: entradas - saidas };
   }
   function renderCaixa(){
+    renderLucroTotal();
     var t = totaisCaixa();
     $("caixaEntradas").textContent = brl(t.entradas);
     $("caixaSaidas").textContent = brl(t.saidas);
