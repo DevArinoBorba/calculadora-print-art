@@ -729,6 +729,25 @@
     .hist-item:active,.mini-clicavel:active,.sidebar nav button:active{transform:none;}
     .imp-barra>div,.barra-nivel div,.rel-barra>div{transition:none;}
   }
+
+  /* ===== roadmap etapas 2-10 ===== */
+  .roadmap-grade{display:grid;grid-template-columns:1fr;gap:10px}
+  .roadmap-item{border:1.5px solid var(--borda);border-radius:14px;padding:12px;background:#fff}
+  .roadmap-item.alerta{border-color:#f2b8c6;background:#fff7f9}
+  .roadmap-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .roadmap-titulo{font-weight:800;line-height:1.35}
+  .roadmap-detalhe{font-size:.84rem;color:var(--muted);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+  .roadmap-acoes{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .roadmap-acoes button,.roadmap-acoes select{flex:1 1 30%;border:1.5px solid var(--borda);background:#fff;border-radius:10px;padding:9px 6px;font-weight:700;font-size:.82rem;cursor:pointer;color:var(--texto);font-family:inherit}
+  .roadmap-acoes button.principal{background:var(--preto);color:#fff;border-color:var(--preto)}
+  .roadmap-acoes button.verde{background:#1faa55;color:#fff;border-color:#1faa55}
+  .roadmap-form{display:grid;grid-template-columns:1fr;gap:10px}
+  .roadmap-form .row{margin:0}
+  .roadmap-nota{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:10px}
+  .selo-sync{display:inline-block;border-radius:7px;padding:2px 7px;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px;background:#eef0f3;color:#555}
+  .selo-sync.preparado,.selo-sync.sincronizado{background:#e7f7ee;color:#137a3f}
+  .selo-sync.pendente,.selo-sync.erro{background:#fdeef1;color:var(--vermelho-escuro)}
+  @media(min-width:760px){.roadmap-grade{grid-template-columns:1fr 1fr}.roadmap-form{grid-template-columns:1fr 1fr}.roadmap-form .full{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1045,8 +1064,20 @@
         <div class="detalhe" id="pedidosReceberDetalhe"></div></div>
     </div>
     <section class="card">
+      <div class="hist-topo"><h2>Fila inteligente</h2></div>
+      <div id="filaInteligente"></div>
+    </section>
+    <section class="card">
       <div class="hist-topo"><h2>Fila de produção</h2></div>
       <div id="pedidosLista"></div>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Entregas</h2></div>
+      <div id="entregasLista"></div>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Clientes</h2></div>
+      <div id="clientesLista"></div>
     </section>
     <section class="card">
       <div class="hist-topo"><h2>Entregues</h2></div>
@@ -1102,6 +1133,23 @@
       <div id="impressorasLista"></div>
       <button class="btn btn-claro" id="bambuDesconectar" type="button">Desconectar conta Bambu</button>
       <p class="aviso" id="bambuAviso2"></p>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Manutenção da JUDITI</h2></div>
+      <div id="manutencaoResumo"></div>
+      <div class="roadmap-form" style="margin-top:12px">
+        <div class="campo"><label for="manutTipo">Cuidado realizado</label>
+          <select id="manutTipo"><option>Limpeza da mesa</option><option>Lubrificação</option><option>Troca/limpeza do bico</option><option>Correia</option><option>Revisão geral</option><option>Outro</option></select></div>
+        <div class="campo"><label for="manutData">Data</label><input type="date" id="manutData"></div>
+        <div class="campo"><label for="manutCusto">Custo (R$, opcional)</label><input type="number" id="manutCusto" min="0" step="0.01" inputmode="decimal"></div>
+        <div class="campo"><label for="manutProximaData">Próxima data (opcional)</label><input type="date" id="manutProximaData"></div>
+        <div class="campo"><label for="manutProximaHoras">Próxima em horas da impressora (opcional)</label><input type="number" id="manutProximaHoras" min="0" step="1" inputmode="numeric"></div>
+        <div class="campo"><label for="manutPeca">Peça trocada (opcional)</label><input type="text" id="manutPeca" autocomplete="off"></div>
+        <div class="campo full"><label for="manutDescricao">Observação (opcional)</label><input type="text" id="manutDescricao" autocomplete="off"></div>
+      </div>
+      <button class="btn btn-preto" id="salvarManutencao" type="button">Registrar manutenção</button>
+      <p class="aviso" id="manutencaoAviso"></p>
+      <div id="manutencaoLista" style="margin-top:12px"></div>
     </section>
     <section class="card">
       <div class="hist-topo"><h2>Histórico de impressões</h2>
@@ -1174,6 +1222,29 @@
 
   <section class="painel" id="painel-orcamentos">
   <section class="card">
+    <div class="hist-topo"><h2>Orçamento rápido WhatsApp</h2></div>
+    <div class="roadmap-form">
+      <div class="campo"><label for="rapidoCliente">Cliente</label><input type="text" id="rapidoCliente" autocomplete="off"></div>
+      <div class="campo"><label for="rapidoWhats">WhatsApp</label><input type="tel" id="rapidoWhats" inputmode="tel" autocomplete="off"></div>
+      <div class="campo"><label for="rapidoProduto">Produto do catálogo</label><select id="rapidoProduto"><option value="">Produto manual</option></select></div>
+      <div class="campo"><label for="rapidoNome">Nome/manual</label><input type="text" id="rapidoNome" autocomplete="off"></div>
+      <div class="campo"><label for="rapidoPreco">Preço unitário (R$)</label><input type="number" id="rapidoPreco" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="campo"><label for="rapidoQtd">Quantidade</label><input type="number" id="rapidoQtd" min="1" step="1" value="1" inputmode="numeric"></div>
+      <div class="campo"><label for="rapidoCor">Cor</label><input type="text" id="rapidoCor" placeholder="Ex.: Vermelho" autocomplete="off"></div>
+      <div class="campo"><label for="rapidoBairro">Bairro</label><input type="text" id="rapidoBairro" autocomplete="off"></div>
+      <div class="campo full"><label for="rapidoPersonalizacao">Personalização</label><input type="text" id="rapidoPersonalizacao" placeholder="Nome, frase, data..." autocomplete="off"></div>
+      <div class="campo"><label for="rapidoEntrega">Entrega (R$)</label><input type="number" id="rapidoEntrega" min="0" step="0.01" value="0" inputmode="decimal"></div>
+      <div class="campo"><label for="rapidoPrazo">Prazo</label><input type="date" id="rapidoPrazo"></div>
+    </div>
+    <p class="roadmap-nota" id="rapidoResumo"></p>
+    <div class="roadmap-acoes">
+      <button type="button" class="verde" id="rapidoWhatsBtn">Abrir WhatsApp</button>
+      <button type="button" id="rapidoSalvar">Salvar orçamento</button>
+      <button type="button" class="principal" id="rapidoAprovar">Salvar e aprovar para fila</button>
+    </div>
+    <p class="aviso" id="rapidoAviso"></p>
+  </section>
+  <section class="card">
     <div class="hist-topo">
       <h2>Orçamentos</h2>
       <button class="link-btn" type="button" id="limparHistorico">Limpar tudo</button>
@@ -1212,6 +1283,11 @@
         <p class="hist-vazio">Entre com seu usuário para ver o relatório do mês.</p>
       </div>
       <button class="btn btn-verde" id="relWhats" type="button" style="margin-top:14px">Compartilhar resumo no WhatsApp</button>
+    </section>
+    <section class="card">
+      <div class="hist-topo"><h2>Custo real por produto</h2></div>
+      <div id="custoRealLista"></div>
+      <p class="roadmap-nota">Estimativa com custo da calculadora, falhas vinculadas e taxa do canal. Preço sugerido não altera catálogo sozinho.</p>
     </section>
     <section class="card">
       <h2>Novo lançamento</h2>
@@ -1294,6 +1370,18 @@
         <div class="campo">
           <label for="catDescricao">Descrição (opcional)</label>
           <textarea id="catDescricao" placeholder="Ex.: Letreiro decorativo para mesa, prateleira ou entrada."></textarea>
+        </div>
+        <div class="row">
+          <div class="campo"><label for="catSku">SKU (opcional)</label><input type="text" id="catSku" autocomplete="off"></div>
+          <div class="campo"><label for="catMetaId">ID no Meta (opcional)</label><input type="text" id="catMetaId" autocomplete="off"></div>
+        </div>
+        <div class="row">
+          <div class="campo"><label for="catTempo">Tempo estimado (min)</label><input type="number" id="catTempo" min="0" step="1" inputmode="numeric"></div>
+          <div class="campo"><label for="catGramas">Gramas estimadas</label><input type="number" id="catGramas" min="0" step="0.1" inputmode="decimal"></div>
+        </div>
+        <div class="row">
+          <div class="campo"><label for="catCusto">Custo estimado (R$)</label><input type="number" id="catCusto" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="campo"><label class="cat-ativo-linha" for="catPersonalizado"><input type="checkbox" id="catPersonalizado"> Personalizado</label></div>
         </div>
         <div class="campo">
           <label class="cat-ativo-linha" for="catAtivo">
@@ -1804,7 +1892,23 @@
       valorPago: parseFloat(row.valor_pago) || 0,
       aprovadoEm: row.aprovado_em || null, entregueEm: row.entregue_em || null,
       canal: row.canal || d.canal || "direto",
-      cores: Array.isArray(d.cores) ? d.cores : []
+      cores: Array.isArray(d.cores) ? d.cores : [],
+      dadosBrutos: d,
+      roadmap: Object.assign({}, d.roadmap || {}, {
+        prioridade: row.prioridade != null ? row.prioridade : (d.roadmap || {}).prioridade,
+        ordemFila: row.ordem_fila != null ? row.ordem_fila : (d.roadmap || {}).ordemFila,
+        corPrincipal: row.cor_principal || (d.roadmap || {}).corPrincipal || "",
+        personalizacao: row.personalizacao || (d.roadmap || {}).personalizacao || "",
+        bairro: row.bairro || (d.roadmap || {}).bairro || "",
+        enderecoEntrega: row.endereco_entrega || (d.roadmap || {}).enderecoEntrega || "",
+        entregaStatus: row.entrega_status || (d.roadmap || {}).entregaStatus || "pendente",
+        entregaOrdem: row.entrega_ordem != null ? row.entrega_ordem : (d.roadmap || {}).entregaOrdem,
+        impressaoSerial: row.impressao_serial || (d.roadmap || {}).impressaoSerial || "",
+        impressaoTarefaId: row.impressao_tarefa_id || (d.roadmap || {}).impressaoTarefaId || "",
+        impressaoArquivo: row.impressao_arquivo || (d.roadmap || {}).impressaoArquivo || "",
+        impressaoStatus: row.impressao_status || (d.roadmap || {}).impressaoStatus || "",
+        custoReal: row.custo_real && Object.keys(row.custo_real).length ? row.custo_real : ((d.roadmap || {}).custoReal || {})
+      })
     };
   }
   function carregarHistoricoBanco(){
@@ -2192,15 +2296,21 @@
       var pct = f.peso_inicial_g > 0
         ? Math.max(0, Math.min(100, f.peso_restante_g / f.peso_inicial_g * 100)) : 0;
       var classe = restante <= 150 ? " critico" : (restante <= 200 ? " baixo" : "");
+      var extraFil = (typeof dadosFilamentoRoadmap === "function") ? dadosFilamentoRoadmap(f) : {};
       var detalhe = "Rolo de " + Math.round(f.peso_inicial_g) + " g" +
+        (extraFil.pesadoEm ? " · pesado em " + new Date(extraFil.pesadoEm).toLocaleDateString("pt-BR") +
+          (extraFil.divergenciaUltimaG != null ? " · divergência " + Math.round(extraFil.divergenciaUltimaG) + " g" : "") : "") +
         (f.preco_pago != null ? " · pago " + brl(parseFloat(f.preco_pago)) : "") +
-        (restante <= 200 ? " · <b>repor em breve</b>" : "");
+        (restante <= 200 ? " · <b>repor em breve</b>" : "") +
+        ((typeof sugestaoReposicao === "function" && sugestaoReposicao(f))
+          ? " · sugestão: <b>" + sugestaoReposicao(f) + "</b>" : "");
       return '<div class="fil-item' + classe + '">' +
         '<div class="fil-topo"><span class="fil-nome">' + esc(nomeFilamento(f)) + '</span>' +
         '<span class="fil-restante">' + restante + ' g</span></div>' +
         '<div class="fil-detalhe">' + detalhe + '</div>' +
         '<div class="barra-nivel"><div style="width:' + pct + '%"></div></div>' +
         '<div class="fil-acoes">' +
+        '<button type="button" data-pesar="' + i + '">Pesar rolo</button>' +
         '<button type="button" data-ajustar="' + i + '">Ajustar peso</button>' +
         '<button type="button" data-editar-fil="' + i + '">Editar</button>' +
         '<button type="button" class="excluir" data-excluir-fil="' + i + '">Excluir</button>' +
@@ -3024,6 +3134,7 @@
     carregarCaixa();          // lançamentos do caixa + relatório do mês
     if (typeof carregarCatalogo === "function") carregarCatalogo();
     if (typeof carregarImpressoras === "function") carregarImpressoras(false);
+    if (typeof carregarRoadmap === "function") carregarRoadmap();
     setTimeout(function(){
       document.querySelectorAll(".btn-atualizar-dados").forEach(function(b){
         b.classList.remove("girando");
@@ -3614,7 +3725,7 @@
           ((item.valorPago || 0) > 0 ? "Registrar pagamento" : "Registrar sinal") + '</button>' : "") +
       (item.clienteWhats
         ? '<button type="button" class="btn-voltar" data-whats-pedido="' + p.i + '">WhatsApp</button>' : "") +
-      '</div></div>';
+      '</div>' + (typeof htmlRoadmapPedido === "function" ? htmlRoadmapPedido(p) : "") + '</div>';
   }
   function renderPedidos(){
     var lista = $("pedidosLista");
@@ -3623,6 +3734,7 @@
     var ativos = pedidos.filter(function(p){
       return (p.item.producaoStatus || "na_fila") !== "entregue";
     }).sort(function(a, b){
+      if (typeof compararFila === "function") return compararFila(a.item, b.item);
       var pa = a.item.prazoEntrega || "9999-12-31";
       var pb = b.item.prazoEntrega || "9999-12-31";
       if (pa !== pb) return pa < pb ? -1 : 1;
@@ -3661,6 +3773,7 @@
       selo.textContent = ativos.length;
       selo.style.display = ativos.length ? "" : "none";
     });
+    if (typeof renderRoadmapPedidos === "function") renderRoadmapPedidos();
     // cartoes do Inicio
     if ($("resumoPedidos")) {
       $("resumoPedidos").textContent = naFila.length +
@@ -3991,6 +4104,7 @@
           '<div style="font-size:.8rem;color:#c9c9cf">Toque para ver detalhes nas Impressoras</div></div>'
         : "";
     }
+    if (typeof renderRoadmapImpressoras === "function") renderRoadmapImpressoras();
   }
   var historicoImpressoes = [];
   var historicoSyncTentado = false;
@@ -4533,10 +4647,13 @@
         '<div class="cat-nome">' + esc(p.nome) + "</div>" +
         '<div class="cat-preco">' + brl(parseFloat(p.preco) || 0) + "</div>" +
         (p.descricao ? '<div class="cat-desc">' + esc(p.descricao) + "</div>" : '<div class="cat-desc"></div>') +
+        (typeof htmlSyncProduto === "function" ? htmlSyncProduto(p) : "") +
         '<div class="cat-acoes">' +
         '<button type="button" class="whats" data-cat-whats="' + x.i + '">Enviar no WhatsApp</button>' +
         '<button type="button" data-cat-editar="' + x.i + '">Editar</button>' +
         '<button type="button" data-cat-ativo="' + x.i + '">' + (p.ativo ? "Desativar" : "Ativar") + "</button>" +
+        '<button type="button" data-cat-sync="' + x.i + '">Preparar Meta</button>' +
+        '<button type="button" data-cat-exportar="' + x.i + '">Exportar</button>' +
         '<button type="button" class="excluir" data-cat-excluir="' + x.i + '">Excluir</button>' +
         "</div></div></div>";
     }).join("") + "</div>";
@@ -4569,6 +4686,7 @@
     $("catFoto").value = p && p.foto_url ? p.foto_url : "";
     $("catDescricao").value = p && p.descricao ? p.descricao : "";
     $("catAtivo").checked = p ? !!p.ativo : true;
+    if (typeof preencherFormProdutoRoadmap === "function") preencherFormProdutoRoadmap(p);
     $("salvarProduto").textContent = p ? "Salvar alterações" : "Salvar produto";
     $("catFotoInfo").textContent = "A foto é reduzida antes de subir, para economizar espaço.";
     avisoCatalogo("");
@@ -4678,6 +4796,8 @@
       ativo: $("catAtivo").checked,
       atualizado_em: new Date().toISOString()
     };
+    var dadosRoadmapProduto = (typeof lerFormProdutoRoadmap === "function")
+      ? lerFormProdutoRoadmap() : {};
     var btn = $("salvarProduto");
     btn.disabled = true;
     var op = editandoProduto
@@ -4692,7 +4812,11 @@
         return;
       }
       $("formProduto").classList.remove("aberto");
+      var produtoEditado = editandoProduto;
       editandoProduto = null;
+      if (typeof salvarProdutoRoadmap === "function") {
+        salvarProdutoRoadmap(produtoEditado, dados, dadosRoadmapProduto);
+      }
       carregarCatalogo();
     }).catch(function(){ btn.disabled = false; avisoCatalogo("Não consegui salvar. Confira a internet."); });
   });
@@ -4735,6 +4859,971 @@
       }
     }
   });
+
+
+  // ---------- roadmap etapas 2-10 (local, sem publicar) ----------
+  // Compatibilidade: antes da migração, campos novos vivem em
+  // orcamentos.dados.roadmap e em reservas locais; depois dela, as mesmas
+  // telas usam colunas/tabelas próprias. Nada aqui comanda a impressora,
+  // desconta estoque sem confirmação ou altera o catálogo Meta.
+  var CHAVE_ROADMAP_LOCAL = "printart-roadmap-local-v1";
+  var roadmapLocal = lerJSON(CHAVE_ROADMAP_LOCAL, {});
+  if (!roadmapLocal || typeof roadmapLocal !== "object") roadmapLocal = {};
+  ["clientes", "entregas", "manutencao", "pesagens", "sync", "filamentos", "produtos"]
+    .forEach(function(k){ if (!roadmapLocal[k]) roadmapLocal[k] = k === "filamentos" || k === "produtos" ? {} : []; });
+  var roadmapColecoes = { clientes: [], entregas: [], manutencao: [], pesagens: [], sync: [] };
+  var roadmapCarregando = false;
+
+  function salvarRoadmapLocal(){ gravarJSON(CHAVE_ROADMAP_LOCAL, roadmapLocal); }
+  function roadmapDe(item){
+    if (!item.roadmap) item.roadmap = {};
+    return item.roadmap;
+  }
+  function numeroSeguro(v, padrao){
+    var n = parseFloat(String(v == null ? "" : v).replace(",", "."));
+    return isNaN(n) ? (padrao || 0) : n;
+  }
+  function dataCurta(iso){
+    if (!iso) return "—";
+    var d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleDateString("pt-BR");
+  }
+  function horasPedido(item){ return (item.horas || 0) * (item.qtd || 1); }
+  function corPedido(item){
+    var r = roadmapDe(item);
+    if (r.corPrincipal) return r.corPrincipal;
+    if (item.cores && item.cores.length) {
+      return item.cores.map(function(c){ return nomeDaCor(c.color); }).join(" + ");
+    }
+    var f = filamentos.filter(function(x){ return x.id === item.filamentoId; })[0];
+    return f ? f.cor : "Cor a definir";
+  }
+  function compararFila(a, b){
+    var ra = roadmapDe(a), rb = roadmapDe(b);
+    var pa = numeroSeguro(ra.prioridade), pb = numeroSeguro(rb.prioridade);
+    if (pa !== pb) return pb - pa;
+    var oa = ra.ordemFila == null ? 999999 : numeroSeguro(ra.ordemFila);
+    var ob = rb.ordemFila == null ? 999999 : numeroSeguro(rb.ordemFila);
+    if (oa !== ob) return oa - ob;
+    var da = a.prazoEntrega || "9999-12-31", db = b.prazoEntrega || "9999-12-31";
+    if (da !== db) return da < db ? -1 : 1;
+    return new Date(a.data) - new Date(b.data);
+  }
+  function salvarRoadmapPedido(item, patch){
+    var r = roadmapDe(item);
+    Object.assign(r, patch || {});
+    if (!item.id || !sb || !usuarioAtual) { renderPedidos(); return Promise.resolve(); }
+    var dados = Object.assign({}, item.dadosBrutos || {}, { roadmap: r });
+    item.dadosBrutos = dados;
+    return sb.from("orcamentos").update({ dados: dados }).eq("id", item.id)
+      .then(function(){
+        // Colunas novas quando a migração já tiver sido aplicada.
+        var colunas = {};
+        if (patch.prioridade != null) colunas.prioridade = patch.prioridade;
+        if (patch.ordemFila !== undefined) colunas.ordem_fila = patch.ordemFila;
+        if (patch.corPrincipal !== undefined) colunas.cor_principal = patch.corPrincipal || null;
+        if (patch.personalizacao !== undefined) colunas.personalizacao = patch.personalizacao || null;
+        if (patch.bairro !== undefined) colunas.bairro = patch.bairro || null;
+        if (patch.enderecoEntrega !== undefined) colunas.endereco_entrega = patch.enderecoEntrega || null;
+        if (patch.entregaStatus) colunas.entrega_status = patch.entregaStatus;
+        if (patch.entregaOrdem !== undefined) colunas.entrega_ordem = patch.entregaOrdem;
+        if (patch.impressaoSerial !== undefined) colunas.impressao_serial = patch.impressaoSerial || null;
+        if (patch.impressaoTarefaId !== undefined) colunas.impressao_tarefa_id = patch.impressaoTarefaId || null;
+        if (patch.impressaoArquivo !== undefined) colunas.impressao_arquivo = patch.impressaoArquivo || null;
+        if (patch.impressaoStatus !== undefined) colunas.impressao_status = patch.impressaoStatus || null;
+        if (!Object.keys(colunas).length) return null;
+        return sb.from("orcamentos").update(colunas).eq("id", item.id)
+          .then(function(){}, function(){});
+      }).catch(function(){});
+  }
+  function filaAtiva(){
+    return pedidosAprovados().filter(function(p){
+      var st = p.item.producaoStatus || "na_fila";
+      return st === "na_fila" || st === "imprimindo";
+    }).sort(function(a, b){ return compararFila(a.item, b.item); });
+  }
+  function filaSugerida(){
+    var fila = filaAtiva();
+    var agora = new Date();
+    var urgente = [], resto = [];
+    fila.forEach(function(p){
+      var prazo = p.item.prazoEntrega ? new Date(p.item.prazoEntrega + "T23:59:59") : null;
+      var horasAtePrazo = prazo ? (prazo - agora) / 3600000 : 9999;
+      if ((p.item.producaoStatus || "na_fila") === "imprimindo" ||
+          numeroSeguro(roadmapDe(p.item).prioridade) > 0 || horasAtePrazo <= 36) {
+        urgente.push(p);
+      } else resto.push(p);
+    });
+    // Agrupa o restante por cor, preservando a primeira cor que aparece.
+    var grupos = {}, ordemCores = [];
+    resto.forEach(function(p){
+      var cor = normTxt(corPedido(p.item));
+      if (!grupos[cor]) { grupos[cor] = []; ordemCores.push(cor); }
+      grupos[cor].push(p);
+    });
+    var agrupado = [];
+    ordemCores.forEach(function(cor){ agrupado = agrupado.concat(grupos[cor]); });
+    return urgente.concat(agrupado);
+  }
+  function riscoPedido(item, horasAcumuladas){
+    if (!item.prazoEntrega) return "";
+    var prazo = new Date(item.prazoEntrega + "T23:59:59");
+    var termina = new Date(Date.now() + horasAcumuladas * 3600000);
+    if (termina > prazo) return "risco de atrasar";
+    if ((prazo - termina) / 3600000 <= 12) return "prazo apertado";
+    return "";
+  }
+  function htmlRoadmapPedido(p){
+    var item = p.item, r = roadmapDe(item);
+    var detalhes = [];
+    detalhes.push("Cor: " + esc(corPedido(item)));
+    if (r.personalizacao) detalhes.push("Personalização: " + esc(r.personalizacao));
+    if (r.bairro) detalhes.push("Bairro: " + esc(r.bairro));
+    if (r.enderecoEntrega) detalhes.push(esc(r.enderecoEntrega));
+    if (r.impressaoArquivo) detalhes.push("Impressão: " + esc(r.impressaoArquivo) +
+      (r.impressaoStatus ? " · " + esc(r.impressaoStatus) : ""));
+    var custo = custoRealPedido(item);
+    detalhes.push("Custo real estimado: " + brl(custo.custoTotal) +
+      " · lucro estimado " + brl(custo.lucro));
+    return '<div class="roadmap-detalhe">' + detalhes.join("<br>") + '</div>' +
+      '<div class="roadmap-acoes">' +
+      '<button type="button" data-fila-subir="' + p.i + '">↑ Fila</button>' +
+      '<button type="button" data-fila-descer="' + p.i + '">↓ Fila</button>' +
+      '<select data-prioridade-pedido="' + p.i + '" aria-label="Prioridade do pedido">' +
+      [0, 1, 2].map(function(n){
+        return '<option value="' + n + '"' +
+          (numeroSeguro(r.prioridade) === n ? " selected" : "") + '>' +
+          (n === 0 ? "Prioridade normal" : n === 1 ? "Prioridade alta" : "Urgente") + '</option>';
+      }).join("") + '</select>' +
+      '<button type="button" data-editar-pedido-roadmap="' + p.i + '">Cor/bairro</button>' +
+      '</div>';
+  }
+  function renderFilaInteligente(){
+    var el = $("filaInteligente");
+    if (!el) return;
+    var sugerida = filaSugerida();
+    if (!sugerida.length) {
+      el.innerHTML = '<p class="hist-vazio">Nenhum pedido aguardando produção.</p>';
+      return;
+    }
+    var acumulado = 0;
+    var total = sugerida.reduce(function(s, p){ return s + horasPedido(p.item); }, 0);
+    var termina = new Date(Date.now() + total * 3600000);
+    el.innerHTML = '<p class="roadmap-nota" style="margin:0 0 10px">Ordem sugerida: urgente/prazo primeiro, depois mesma cor junta para trocar menos filamento. Total <b>' +
+      tempoRestanteTxt(total * 60) + '</b> · término estimado <b>' +
+      termina.toLocaleString("pt-BR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }) +
+      '</b> se a JUDITI rodar sem pausa.</p><div class="roadmap-grade">' +
+      sugerida.map(function(p, idx){
+        acumulado += horasPedido(p.item);
+        var risco = riscoPedido(p.item, acumulado);
+        return '<div class="roadmap-item' + (risco ? " alerta" : "") + '">' +
+          '<div class="roadmap-topo"><div class="roadmap-titulo">' + (idx + 1) + '. ' +
+          esc(p.item.nome) + '</div><b>' + tempoRestanteTxt(horasPedido(p.item) * 60) + '</b></div>' +
+          '<div class="roadmap-detalhe">' + esc(corPedido(p.item)) +
+          (p.item.clienteNome ? " · " + esc(p.item.clienteNome) : "") +
+          (p.item.prazoEntrega ? "<br>Prazo " + dataCurta(p.item.prazoEntrega + "T12:00:00") : "") +
+          (risco ? "<br><b>⚠ " + risco + "</b>" : "") + '</div></div>';
+      }).join("") + '</div>' +
+      '<div class="roadmap-acoes"><button type="button" class="principal" id="aplicarFilaSugerida">Aplicar ordem sugerida</button></div>';
+    var btn = $("aplicarFilaSugerida");
+    if (btn) btn.addEventListener("click", function(){
+      sugerida.forEach(function(p, idx){
+        salvarRoadmapPedido(p.item, { ordemFila: idx + 1 });
+      });
+      setTimeout(renderPedidos, 300);
+    });
+  }
+  function clientesAgregados(){
+    var mapa = {};
+    lerHistorico().forEach(function(item){
+      if (!item.clienteNome && !item.clienteWhats) return;
+      var chave = numeroWhats(item.clienteWhats) || normTxt(item.clienteNome);
+      if (!mapa[chave]) {
+        mapa[chave] = { nome: item.clienteNome || "Cliente", whatsapp: item.clienteWhats || "",
+          bairro: roadmapDe(item).bairro || "", pedidos: 0, total: 0, falta: 0, ultimo: item.data };
+      }
+      var c = mapa[chave];
+      c.pedidos++;
+      if (item.status === "aprovado") { c.total += valorOrcamento(item); c.falta += faltaOrcamento(item); }
+      if (roadmapDe(item).bairro) c.bairro = roadmapDe(item).bairro;
+      if (new Date(item.data) > new Date(c.ultimo)) c.ultimo = item.data;
+    });
+    roadmapColecoes.clientes.forEach(function(c){
+      var chave = numeroWhats(c.whatsapp) || normTxt(c.nome);
+      if (!mapa[chave]) mapa[chave] = { nome: c.nome, whatsapp: c.whatsapp || "",
+        bairro: c.bairro || "", pedidos: 0, total: 0, falta: 0, ultimo: c.atualizado_em || c.criado_em };
+    });
+    return Object.values(mapa).sort(function(a, b){ return b.total - a.total; });
+  }
+  function renderClientesEntregas(){
+    var clientesEl = $("clientesLista"), entregasEl = $("entregasLista");
+    if (clientesEl) {
+      var clientes = clientesAgregados();
+      clientesEl.innerHTML = clientes.length ? '<div class="roadmap-grade">' +
+        clientes.slice(0, 30).map(function(c){
+          return '<div class="roadmap-item"><div class="roadmap-topo"><div class="roadmap-titulo">' +
+            esc(c.nome) + '</div><b>' + brl(c.total) + '</b></div>' +
+            '<div class="roadmap-detalhe">' + c.pedidos + ' pedido(s)' +
+            (c.bairro ? " · " + esc(c.bairro) : "") +
+            (c.whatsapp ? "<br>" + esc(c.whatsapp) : "") +
+            (c.falta > 0.005 ? "<br><b>Falta " + brl(c.falta) + "</b>" : "") +
+            "<br>Último: " + dataCurta(c.ultimo) + '</div>' +
+            (c.whatsapp ? '<div class="roadmap-acoes"><button type="button" class="verde" data-cliente-whats="' +
+              esc(numeroWhats(c.whatsapp)) + '">WhatsApp</button></div>' : "") + '</div>';
+        }).join("") + '</div>'
+        : '<p class="hist-vazio">Nenhum cliente com pedido ainda.</p>';
+    }
+    if (entregasEl) {
+      var entregas = pedidosAprovados().filter(function(p){
+        return (p.item.producaoStatus || "na_fila") !== "entregue";
+      }).sort(function(a, b){
+        var ra = roadmapDe(a.item), rb = roadmapDe(b.item);
+        var oa = ra.entregaOrdem == null ? 999999 : numeroSeguro(ra.entregaOrdem);
+        var ob = rb.entregaOrdem == null ? 999999 : numeroSeguro(rb.entregaOrdem);
+        if (oa !== ob) return oa - ob;
+        var pa = a.item.prazoEntrega || "9999-12-31", pb = b.item.prazoEntrega || "9999-12-31";
+        if (pa !== pb) return pa < pb ? -1 : 1;
+        return String(ra.bairro || "").localeCompare(String(rb.bairro || ""), "pt-BR");
+      });
+      entregasEl.innerHTML = entregas.length ? '<div class="roadmap-grade">' +
+        entregas.map(function(p, idx){
+          var item = p.item, r = roadmapDe(item), falta = faltaOrcamento(item);
+          return '<div class="roadmap-item"><div class="roadmap-topo"><div class="roadmap-titulo">' +
+            (idx + 1) + '. ' + esc(item.nome) + '</div><b>' +
+            esc(ROTULOS_PRODUCAO[item.producaoStatus || "na_fila"] || "") + '</b></div>' +
+            '<div class="roadmap-detalhe">' +
+            esc(item.clienteNome || "Cliente") +
+            (r.bairro ? " · " + esc(r.bairro) : " · bairro a definir") +
+            (r.enderecoEntrega ? "<br>" + esc(r.enderecoEntrega) : "") +
+            (item.prazoEntrega ? "<br>Prazo " + dataCurta(item.prazoEntrega + "T12:00:00") : "") +
+            (falta > 0.005 ? "<br><b>Pix pendente: " + brl(falta) + "</b>" : "<br>✓ Pago") +
+            '</div><div class="roadmap-acoes">' +
+            '<button type="button" data-entrega-subir="' + p.i + '">↑ Rota</button>' +
+            '<button type="button" data-entrega-descer="' + p.i + '">↓ Rota</button>' +
+            (item.clienteWhats ? '<button type="button" class="verde" data-entrega-whats="' + p.i + '">Avisar pronto</button>' : "") +
+            '</div></div>';
+        }).join("") + '</div>'
+        : '<p class="hist-vazio">Nenhuma entrega pendente.</p>';
+    }
+  }
+  function taxaCanal(item){
+    var canal = item.canal || "direto";
+    if (canal === "cartao") return numeroSeguro($("taxaCartao").value, 5) / 100;
+    if (canal === "mercado_livre_classico") return numeroSeguro($("taxaMLClassico").value, 13) / 100;
+    if (canal === "mercado_livre_premium") return numeroSeguro($("taxaMLPremium").value, 18) / 100;
+    if (canal === "shopee") {
+      var valor = valorOrcamento(item);
+      return valor > 0 ? Math.min(0.65, 0.20 + 4.50 * (item.qtd || 1) / valor) : 0.20;
+    }
+    return 0;
+  }
+  function custoRealPedido(item){
+    var qtd = item.qtd || 1;
+    var vinculadas = historicoImpressoes.filter(function(h){
+      return h.orcamento_id === item.id ||
+        (roadmapDe(item).impressaoTarefaId &&
+         String(h.tarefa_id || "") === String(roadmapDe(item).impressaoTarefaId));
+    });
+    var falhas = vinculadas.filter(function(h){ return h.resultado === "falhou"; }).length;
+    var custoBase = numeroSeguro(item.custo) * qtd;
+    if (vinculadas.length) {
+      var gramas = vinculadas.reduce(function(s, h){ return s + numeroSeguro(h.gramas); }, 0);
+      var horas = vinculadas.reduce(function(s, h){
+        return s + numeroSeguro(h.duracao_seg || h.tempo_estimado_seg) / 3600;
+      }, 0);
+      if (gramas > 0 || horas > 0) {
+        custoBase = (gramas / (num("pesoRolo") || 1000) * num("precoRolo") +
+          horas * ((num("potencia") / 1000) * num("tarifa") +
+          num("valorImpressora") / (num("vidaUtil") || 1))) *
+          (1 + num("falha") / 100) + num("embalagem") * qtd;
+      }
+    }
+    var valor = valorOrcamento(item);
+    var taxa = valor * taxaCanal(item);
+    var custoTotal = custoBase + taxa;
+    return { custoProducao: custoBase, taxa: taxa, custoTotal: custoTotal,
+      lucro: valor - custoTotal, falhas: falhas, vinculadas: vinculadas.length };
+  }
+  function renderCustoReal(){
+    var el = $("custoRealLista");
+    if (!el) return;
+    var grupos = {};
+    pedidosAprovados().forEach(function(p){
+      var item = p.item;
+      var chave = normTxt(item.nome) + "|" + (item.canal || "direto");
+      if (!grupos[chave]) grupos[chave] = { nome: item.nome, canal: item.canal || "direto",
+        pedidos: 0, pecas: 0, valor: 0, custo: 0, lucro: 0, falhas: 0, margem: item.margem || 100 };
+      var g = grupos[chave], c = custoRealPedido(item);
+      g.pedidos++; g.pecas += item.qtd || 1; g.valor += valorOrcamento(item);
+      g.custo += c.custoTotal; g.lucro += c.lucro; g.falhas += c.falhas;
+    });
+    var lista = Object.values(grupos).sort(function(a, b){ return a.lucro - b.lucro; });
+    el.innerHTML = lista.length ? '<div class="roadmap-grade">' + lista.map(function(g){
+      var margemReal = g.valor > 0 ? g.lucro / g.valor * 100 : 0;
+      var custoPeca = g.pecas ? g.custo / g.pecas : 0;
+      var sugerido = arredonda99(custoPeca * (1 + numeroSeguro(g.margem, 100) / 100));
+      var alerta = margemReal < 30 || g.falhas >= 2;
+      return '<div class="roadmap-item' + (alerta ? " alerta" : "") + '">' +
+        '<div class="roadmap-topo"><div class="roadmap-titulo">' + esc(g.nome) +
+        '</div><b>' + brl(g.lucro) + '</b></div>' +
+        '<div class="roadmap-detalhe">' + esc(ROTULOS_CANAL[g.canal] || g.canal) +
+        " · " + g.pedidos + " pedido(s) · " + g.pecas + " peça(s)" +
+        "<br>Vendido " + brl(g.valor) + " · custo real " + brl(g.custo) +
+        "<br>Margem real " + Math.round(margemReal) + "%" +
+        (g.falhas ? " · " + g.falhas + " falha(s) vinculada(s)" : "") +
+        (alerta ? "<br><b>⚠ Revisar preço/processo. Sugestão por peça: " + brl(sugerido) + "</b>" : "") +
+        '</div></div>';
+    }).join("") + '</div>'
+      : '<p class="hist-vazio">Aprove um pedido para ver custo e lucro por produto/canal.</p>';
+  }
+  function renderRoadmapPedidos(){
+    renderFilaInteligente();
+    renderClientesEntregas();
+    renderCustoReal();
+    preencherProdutosRapidos();
+    atualizarResumoRapido();
+  }
+
+  // ---------- estoque por pesagem ----------
+  function dadosFilamentoRoadmap(f){
+    var local = roadmapLocal.filamentos[f.id] || {};
+    return {
+      taraG: f.peso_tara_g != null ? numeroSeguro(f.peso_tara_g) : numeroSeguro(local.taraG),
+      pesadoEm: f.pesado_em || local.pesadoEm || null,
+      divergenciaUltimaG: f.divergencia_ultima_g != null
+        ? numeroSeguro(f.divergencia_ultima_g) : local.divergenciaUltimaG
+    };
+  }
+  function sugestaoReposicao(f){
+    var usoFila = filaAtiva().reduce(function(s, p){
+      return s + numeroSeguro(p.item.gramas) * (p.item.qtd || 1);
+    }, 0);
+    if (f.peso_restante_g <= 100 || usoFila > f.peso_restante_g) return "comprar 2 rolos";
+    if (f.peso_restante_g <= 200) return "comprar 1 rolo";
+    return "";
+  }
+  function pesarFilamento(f){
+    if (!f || !sb || !usuarioAtual) return;
+    var extra = dadosFilamentoRoadmap(f);
+    var brutoTxt = window.prompt(
+      "Pesagem de " + nomeFilamento(f) +
+      "\nSaldo estimado atual: " + Math.round(f.peso_restante_g) + " g" +
+      "\nDigite o peso bruto na balança (rolo + filamento), em gramas:",
+      String(Math.round(f.peso_restante_g + extra.taraG)));
+    if (brutoTxt == null) return;
+    var bruto = numeroSeguro(brutoTxt, NaN);
+    if (isNaN(bruto) || bruto < 0) { window.alert("Peso inválido."); return; }
+    var taraTxt = window.prompt(
+      "Peso do carretel vazio/tara, em gramas. Se já pesou só o filamento, deixe 0:",
+      String(Math.round(extra.taraG || 0)));
+    if (taraTxt == null) return;
+    var tara = numeroSeguro(taraTxt, NaN);
+    if (isNaN(tara) || tara < 0 || tara > bruto) { window.alert("Tara inválida."); return; }
+    var medido = Math.round((bruto - tara) * 10) / 10;
+    var antes = numeroSeguro(f.peso_restante_g);
+    var divergencia = Math.round((medido - antes) * 10) / 10;
+    if (!window.confirm("Salvar pesagem?\nEstimado: " + Math.round(antes) +
+        " g\nMedido: " + Math.round(medido) + " g\nDivergência: " +
+        (divergencia > 0 ? "+" : "") + Math.round(divergencia) + " g")) return;
+    var agora = new Date().toISOString();
+    roadmapLocal.filamentos[f.id] = { taraG: tara, pesadoEm: agora,
+      divergenciaUltimaG: divergencia };
+    roadmapLocal.pesagens.unshift({ filamento_id: f.id, peso_estimado_antes_g: antes,
+      peso_bruto_g: bruto, peso_tara_g: tara, peso_medido_g: medido,
+      divergencia_g: divergencia, criado_em: agora });
+    salvarRoadmapLocal();
+    sb.from("filamentos").update({ peso_restante_g: medido }).eq("id", f.id)
+      .then(function(res){
+        if (res.error) throw res.error;
+        return sb.from("movimentacoes_estoque").insert({
+          filamento_id: f.id, gramas: divergencia,
+          motivo: "Pesagem real do rolo (divergência " + divergencia + " g)"
+        });
+      })
+      .then(function(){
+        // Colunas/tabela novas depois da migração; antes, fica a reserva local.
+        sb.from("filamentos").update({ peso_tara_g: tara, peso_medido_g: medido,
+          pesado_em: agora, divergencia_ultima_g: divergencia }).eq("id", f.id)
+          .then(function(){}, function(){});
+        sb.from("pesagens_filamento").insert({ filamento_id: f.id,
+          peso_estimado_antes_g: antes, peso_bruto_g: bruto, peso_tara_g: tara,
+          peso_medido_g: medido, divergencia_g: divergencia })
+          .then(function(){}, function(){});
+        carregarFilamentos();
+        var sugestao = sugestaoReposicao(Object.assign({}, f, { peso_restante_g: medido }));
+        if (sugestao) window.alert("Pesagem salva. Reposição sugerida: " + sugestao + " de " + nomeFilamento(f) + ".");
+      })
+      .catch(function(){ window.alert("Não consegui salvar a pesagem. Confira a internet."); });
+  }
+
+  // ---------- orçamento rápido ----------
+  function produtoRapidoSelecionado(){
+    var id = $("rapidoProduto") ? $("rapidoProduto").value : "";
+    return produtosCatalogo.filter(function(p){ return p.id === id; })[0] || null;
+  }
+  function preencherProdutosRapidos(){
+    var sel = $("rapidoProduto");
+    if (!sel) return;
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Produto manual</option>' +
+      produtosCatalogo.filter(function(p){ return p.ativo; }).map(function(p){
+        return '<option value="' + p.id + '">' + esc(p.nome) + " · " +
+          brl(parseFloat(p.preco) || 0) + '</option>';
+      }).join("");
+    if (atual) sel.value = atual;
+  }
+  function dadosRapido(){
+    var produto = produtoRapidoSelecionado();
+    var extra = produto ? dadosProdutoRoadmap(produto) : {};
+    var qtd = Math.max(1, Math.round(numeroSeguro($("rapidoQtd").value, 1)));
+    var preco = numeroSeguro($("rapidoPreco").value,
+      produto ? parseFloat(produto.preco) || 0 : 0);
+    var subtotal = Math.round(preco * qtd * 100) / 100;
+    var entrega = subtotal >= 50 ? 0 : numeroSeguro($("rapidoEntrega").value);
+    var horasFila = filaAtiva().reduce(function(s, p){ return s + horasPedido(p.item); }, 0);
+    var horasProduto = numeroSeguro(extra.tempoMin) / 60 * qtd;
+    var prazoSugerido = new Date(Date.now() + Math.max(12, horasFila + horasProduto) * 3600000);
+    return { produto: produto, extra: extra, qtd: qtd, preco: preco,
+      subtotal: subtotal, entrega: entrega, total: subtotal + entrega,
+      nome: $("rapidoNome").value.trim() || (produto ? produto.nome : ""),
+      cliente: $("rapidoCliente").value.trim(), whats: $("rapidoWhats").value.trim(),
+      cor: $("rapidoCor").value.trim(), bairro: $("rapidoBairro").value.trim(),
+      personalizacao: $("rapidoPersonalizacao").value.trim(),
+      prazo: $("rapidoPrazo").value || prazoSugerido.toISOString().slice(0, 10),
+      horasFila: horasFila, horasProduto: horasProduto };
+  }
+  function atualizarResumoRapido(){
+    var el = $("rapidoResumo");
+    if (!el || !$("rapidoQtd")) return;
+    var d = dadosRapido();
+    el.innerHTML = d.nome
+      ? "Total <b>" + brl(d.total) + "</b>" +
+        (d.subtotal >= 50 ? " · entrega grátis em Campo Grande" :
+          d.entrega > 0 ? " · entrega " + brl(d.entrega) : "") +
+        " · prazo sugerido " + dataCurta(d.prazo + "T12:00:00") +
+        " · fila atual " + tempoRestanteTxt(d.horasFila * 60)
+      : "Escolha um produto do catálogo ou informe nome e preço.";
+  }
+  function mensagemRapida(){
+    var d = dadosRapido();
+    return "Olá" + (d.cliente ? ", " + d.cliente : "") +
+      "! Segue o orçamento da *Print Art*:\n\n*" + d.nome + "*" +
+      (d.qtd > 1 ? " — " + d.qtd + " peças" : "") +
+      (d.cor ? "\nCor: " + d.cor : "") +
+      (d.personalizacao ? "\nPersonalização: " + d.personalizacao : "") +
+      "\nValor: *" + brl(d.subtotal) + "*" +
+      (d.subtotal >= 50 ? "\nEntrega grátis em Campo Grande/MS." :
+        d.entrega > 0 ? "\nEntrega: " + brl(d.entrega) + "\nTotal: *" + brl(d.total) + "*" : "") +
+      "\nPrazo estimado: " + dataCurta(d.prazo + "T12:00:00") +
+      "\n\nQualquer dúvida, é só chamar. Obrigado!";
+  }
+  function salvarClienteRoadmap(nome, whats, bairro){
+    if (!nome && !whats) return;
+    var registro = { nome: nome || "Cliente", whatsapp: whats || null,
+      bairro: bairro || null, atualizado_em: new Date().toISOString() };
+    roadmapLocal.clientes.unshift(registro);
+    salvarRoadmapLocal();
+    if (sb && usuarioAtual) {
+      sb.from("clientes").insert(registro).then(function(){}, function(){});
+    }
+  }
+  function salvarOrcamentoRapido(aprovar, btn){
+    var d = dadosRapido();
+    var aviso = $("rapidoAviso");
+    if (!d.nome || !(d.preco > 0)) {
+      aviso.textContent = "Informe produto e preço para salvar.";
+      aviso.className = "aviso erro"; return;
+    }
+    if (!sb || !usuarioAtual) {
+      aviso.textContent = "Entre com seu usuário para salvar no banco.";
+      aviso.className = "aviso erro"; return;
+    }
+    btn.disabled = true;
+    var tempoMin = numeroSeguro(d.extra.tempoMin) || 60;
+    var gramas = numeroSeguro(d.extra.gramas) || 1;
+    var custo = numeroSeguro(d.extra.custoEstimado) ||
+      Math.round(d.preco / (d.extra.personalizado ? 2.5 : 2) * 100) / 100;
+    var roadmap = { corPrincipal: d.cor, personalizacao: d.personalizacao,
+      bairro: d.bairro, entregaStatus: "pendente", prioridade: 0,
+      produtoCatalogoId: d.produto ? d.produto.id : null,
+      entregaValor: d.entrega, origem: "orcamento_rapido" };
+    sb.from("orcamentos").insert({
+      nome_produto: d.nome, foto_url: d.produto ? d.produto.foto_url : null,
+      tempo_min: tempoMin, gramas: gramas, custo: custo,
+      preco_venda: d.preco, margem: d.extra.personalizado ? 150 : 100,
+      quantidade: d.qtd, cliente_nome: d.cliente || null,
+      cliente_whatsapp: d.whats || null, canal: "direto",
+      prazo_entrega: d.prazo || null,
+      dados: { precoPadrao: d.preco, precoPersonalizado: d.preco,
+        kitTotal: d.total, canal: "direto", cores: [], roadmap: roadmap }
+    }).select("*").single().then(function(res){
+      btn.disabled = false;
+      if (res.error) throw res.error;
+      salvarClienteRoadmap(d.cliente, d.whats, d.bairro);
+      var item = itemDoBanco(res.data);
+      aviso.textContent = aprovar ? "Orçamento salvo. Confirme o estoque para entrar na fila."
+        : "Orçamento rápido salvo.";
+      aviso.className = "aviso";
+      carregarHistoricoBanco();
+      if (aprovar) setTimeout(function(){ aprovarOrcamento(item, { disabled: false, textContent: "" }); }, 250);
+    }).catch(function(){
+      btn.disabled = false;
+      aviso.textContent = "Não consegui salvar o orçamento rápido.";
+      aviso.className = "aviso erro";
+    });
+  }
+
+  // ---------- catálogo sincronizado (preparo, sem alterar Meta) ----------
+  function dadosProdutoRoadmap(p){
+    var local = roadmapLocal.produtos[p.id] || {};
+    return {
+      sku: p.sku || local.sku || "", metaProductId: p.meta_product_id || local.metaProductId || "",
+      tempoMin: p.tempo_min != null ? numeroSeguro(p.tempo_min) : numeroSeguro(local.tempoMin),
+      gramas: p.gramas != null ? numeroSeguro(p.gramas) : numeroSeguro(local.gramas),
+      custoEstimado: p.custo_estimado != null ? numeroSeguro(p.custo_estimado) : numeroSeguro(local.custoEstimado),
+      personalizado: p.personalizado != null ? !!p.personalizado : !!local.personalizado,
+      syncStatus: p.sync_status || local.syncStatus || "nao_preparado",
+      syncHash: p.sync_hash || local.syncHash || "",
+      syncPendencias: p.sync_pendencias || local.syncPendencias || []
+    };
+  }
+  function hashTexto(txt){
+    var h = 2166136261;
+    for (var i = 0; i < txt.length; i++) {
+      h ^= txt.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ("0000000" + (h >>> 0).toString(16)).slice(-8);
+  }
+  function payloadMetaProduto(p){
+    var extra = dadosProdutoRoadmap(p);
+    return {
+      retailer_id: extra.sku || p.id,
+      meta_product_id: extra.metaProductId || null,
+      name: p.nome,
+      description: p.descricao || "",
+      price: Math.round((parseFloat(p.preco) || 0) * 100),
+      currency: "BRL",
+      image_url: p.foto_url || null,
+      availability: p.ativo ? "in stock" : "out of stock",
+      category: p.categoria || "Geral",
+      condition: "new"
+    };
+  }
+  function pendenciasSyncProduto(p){
+    var extra = dadosProdutoRoadmap(p), pend = [];
+    if (!p.nome) pend.push("nome");
+    if (!(parseFloat(p.preco) > 0)) pend.push("preço");
+    if (!p.foto_url) pend.push("foto com marca Print Art");
+    if (!p.descricao) pend.push("descrição");
+    if (!extra.sku) pend.push("SKU");
+    if (!extra.metaProductId) pend.push("ID no Meta");
+    return pend;
+  }
+  function htmlSyncProduto(p){
+    var extra = dadosProdutoRoadmap(p);
+    var pend = pendenciasSyncProduto(p);
+    return '<div class="roadmap-detalhe"><span class="selo-sync ' +
+      esc(extra.syncStatus) + '">' + esc(extra.syncStatus.replace(/_/g, " ")) + '</span>' +
+      (extra.sku ? " SKU " + esc(extra.sku) : "") +
+      (pend.length ? "<br>Pendente: " + esc(pend.join(", ")) : "<br>Pronto para conferir no Meta") +
+      '</div>';
+  }
+  function preencherFormProdutoRoadmap(p){
+    var extra = p ? dadosProdutoRoadmap(p) : {};
+    $("catSku").value = extra.sku || "";
+    $("catMetaId").value = extra.metaProductId || "";
+    $("catTempo").value = extra.tempoMin || "";
+    $("catGramas").value = extra.gramas || "";
+    $("catCusto").value = extra.custoEstimado || "";
+    $("catPersonalizado").checked = !!extra.personalizado;
+  }
+  function lerFormProdutoRoadmap(){
+    return { sku: $("catSku").value.trim(), metaProductId: $("catMetaId").value.trim(),
+      tempoMin: numeroSeguro($("catTempo").value), gramas: numeroSeguro($("catGramas").value),
+      custoEstimado: numeroSeguro($("catCusto").value),
+      personalizado: $("catPersonalizado").checked };
+  }
+  function salvarProdutoRoadmap(produtoEditado, dados, extra){
+    // Produto novo ainda não tem id nesta tela; o preparo de sincronização
+    // passa a valer depois que ele aparece recarregado no catálogo.
+    var id = produtoEditado && produtoEditado.id;
+    if (!id) return;
+    roadmapLocal.produtos[id] = Object.assign({}, roadmapLocal.produtos[id] || {}, extra);
+    salvarRoadmapLocal();
+    if (sb && usuarioAtual) {
+      sb.from("catalogo_produtos").update({
+        sku: extra.sku || null, meta_product_id: extra.metaProductId || null,
+        tempo_min: extra.tempoMin || null, gramas: extra.gramas || null,
+        custo_estimado: extra.custoEstimado || null,
+        personalizado: !!extra.personalizado
+      }).eq("id", id).then(function(){}, function(){});
+    }
+  }
+  function prepararSyncProduto(p){
+    var payload = payloadMetaProduto(p);
+    var pend = pendenciasSyncProduto(p);
+    var hash = hashTexto(JSON.stringify(payload));
+    var status = pend.length ? "pendente" : "preparado";
+    roadmapLocal.produtos[p.id] = Object.assign({}, roadmapLocal.produtos[p.id] || {},
+      { syncStatus: status, syncHash: hash, syncPendencias: pend });
+    roadmapLocal.sync.unshift({ produto_id: p.id, canal: "meta_whatsapp",
+      status: status, hash_conteudo: hash, payload: payload, pendencias: pend,
+      preparado_em: new Date().toISOString() });
+    salvarRoadmapLocal();
+    if (sb && usuarioAtual) {
+      sb.from("catalogo_produtos").update({ sync_status: status, sync_hash: hash,
+        sync_preparado_em: new Date().toISOString(), sync_pendencias: pend })
+        .eq("id", p.id).then(function(){}, function(){});
+      sb.from("catalogo_sincronizacao").upsert({ produto_id: p.id,
+        canal: "meta_whatsapp", status: status, hash_conteudo: hash,
+        payload: payload, pendencias: pend,
+        preparado_em: new Date().toISOString() }, { onConflict: "produto_id,canal" })
+        .then(function(){}, function(){});
+    }
+    renderCatalogo();
+    window.alert(pend.length
+      ? "Sincronização preparada com pendências: " + pend.join(", ") +
+        ". Nada foi alterado no Meta."
+      : "Produto preparado para sincronizar. Nada foi alterado no Meta; confira e aprove a publicação de manhã.");
+  }
+  function exportarProduto(p){
+    var payload = payloadMetaProduto(p);
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "print-art-meta-" + (payload.retailer_id || p.id) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // ---------- manutenção e painel avançado ----------
+  function totalHorasImpressora(){
+    return historicoImpressoes.reduce(function(s, h){
+      return s + numeroSeguro(h.duracao_seg) / 3600;
+    }, 0);
+  }
+  function manutencoesTodas(){
+    var mapa = {};
+    roadmapLocal.manutencao.concat(roadmapColecoes.manutencao).forEach(function(m){
+      var chave = m.id || [m.tipo, m.realizado_em, m.descricao || ""].join("|");
+      mapa[chave] = m;
+    });
+    return Object.values(mapa).sort(function(a, b){
+      return new Date(b.realizado_em) - new Date(a.realizado_em);
+    });
+  }
+  function proximasManutencoes(){
+    var horas = totalHorasImpressora();
+    var sugestoes = [
+      { tipo: "Limpeza da mesa", intervalo: 25 },
+      { tipo: "Lubrificação", intervalo: 100 },
+      { tipo: "Troca/limpeza do bico", intervalo: 300 },
+      { tipo: "Correia", intervalo: 500 },
+      { tipo: "Revisão geral", intervalo: 1000 }
+    ];
+    var registros = manutencoesTodas();
+    return sugestoes.map(function(s){
+      var ultimo = registros.filter(function(m){ return m.tipo === s.tipo; })[0];
+      var base = ultimo && ultimo.horas_impressora != null
+        ? numeroSeguro(ultimo.horas_impressora) : 0;
+      var proxima = ultimo && ultimo.proxima_horas != null
+        ? numeroSeguro(ultimo.proxima_horas) : base + s.intervalo;
+      return { tipo: s.tipo, proximaHoras: proxima,
+        faltam: Math.round((proxima - horas) * 10) / 10,
+        proximaData: ultimo ? ultimo.proxima_data : null,
+        ultimo: ultimo || null };
+    });
+  }
+  function renderManutencao(){
+    var resumo = $("manutencaoResumo"), lista = $("manutencaoLista");
+    if (!resumo || !lista) return;
+    var horas = totalHorasImpressora();
+    var proximas = proximasManutencoes();
+    resumo.innerHTML = '<div class="roadmap-grade">' +
+      '<div class="roadmap-item"><div class="roadmap-titulo">Horas registradas</div>' +
+      '<div class="roadmap-detalhe"><b>' + horasTxt(horas * 3600) + '</b> no histórico da nuvem</div></div>' +
+      proximas.map(function(m){
+        var vencida = m.faltam <= 0 ||
+          (m.proximaData && new Date(m.proximaData + "T23:59:59") < new Date());
+        return '<div class="roadmap-item' + (vencida ? " alerta" : "") + '">' +
+          '<div class="roadmap-titulo">' + esc(m.tipo) + '</div>' +
+          '<div class="roadmap-detalhe">' +
+          (vencida ? "<b>⚠ Vencida/sugerida agora</b>" :
+            "Faltam cerca de " + String(m.faltam).replace(".", ",") + "h") +
+          (m.proximaData ? "<br>Data: " + dataCurta(m.proximaData + "T12:00:00") : "") +
+          (m.ultimo ? "<br>Última: " + dataCurta(m.ultimo.realizado_em) : "<br>Sem registro ainda") +
+          '</div></div>';
+      }).join("") + '</div>' +
+      '<p class="roadmap-nota">Intervalos são sugestões editáveis do aplicativo, não ordem da Bambu. Registre a data/horas reais ao fazer.</p>';
+    var registros = manutencoesTodas();
+    lista.innerHTML = registros.length ? '<div class="roadmap-grade">' +
+      registros.slice(0, 20).map(function(m){
+        return '<div class="roadmap-item"><div class="roadmap-topo"><div class="roadmap-titulo">' +
+          esc(m.tipo) + '</div><b>' + dataCurta(m.realizado_em) + '</b></div>' +
+          '<div class="roadmap-detalhe">' +
+          (m.horas_impressora != null ? horasTxt(numeroSeguro(m.horas_impressora) * 3600) + " da impressora" : "") +
+          (m.peca_trocada ? "<br>Peça: " + esc(m.peca_trocada) : "") +
+          (m.custo != null ? "<br>Custo: " + brl(numeroSeguro(m.custo)) : "") +
+          (m.descricao ? "<br>" + esc(m.descricao) : "") + '</div></div>';
+      }).join("") + '</div>'
+      : '<p class="hist-vazio">Nenhuma manutenção registrada ainda.</p>';
+    var dataEl = $("manutData");
+    if (dataEl && !dataEl.value) dataEl.value = new Date().toISOString().slice(0, 10);
+  }
+  function salvarManutencao(){
+    var aviso = $("manutencaoAviso");
+    var registro = {
+      id: "local-" + Date.now(),
+      serial: (bambuEstado && bambuEstado.impressoras && bambuEstado.impressoras[0]
+        ? bambuEstado.impressoras[0].serial : null),
+      impressora_nome: "JUDITI",
+      tipo: $("manutTipo").value,
+      descricao: $("manutDescricao").value.trim() || null,
+      peca_trocada: $("manutPeca").value.trim() || null,
+      custo: $("manutCusto").value === "" ? null : numeroSeguro($("manutCusto").value),
+      horas_impressora: Math.round(totalHorasImpressora() * 10) / 10,
+      proxima_data: $("manutProximaData").value || null,
+      proxima_horas: $("manutProximaHoras").value === "" ? null
+        : numeroSeguro($("manutProximaHoras").value),
+      realizado_em: ($("manutData").value || new Date().toISOString().slice(0, 10)) + "T12:00:00"
+    };
+    roadmapLocal.manutencao.unshift(registro);
+    salvarRoadmapLocal();
+    aviso.textContent = "Manutenção registrada.";
+    aviso.className = "aviso";
+    renderManutencao();
+    if (sb && usuarioAtual) {
+      var banco = Object.assign({}, registro);
+      delete banco.id;
+      sb.from("manutencao_registros").insert(banco).then(function(res){
+        if (!res.error) carregarRoadmap();
+      }, function(){});
+    }
+  }
+
+  // ---------- sugestão de vínculo pedido x impressão ----------
+  function tokensRoadmap(txt){
+    return normTxt(txt).replace(/[^a-z0-9]+/g, " ").split(/\s+/)
+      .filter(function(t){ return t.length >= 3; });
+  }
+  function pontuarVinculo(item, imp){
+    var arquivo = (imp.dados && imp.dados.arquivo) || "";
+    var tokensArquivo = tokensRoadmap(arquivo);
+    var tokensPedido = tokensRoadmap([item.nome, item.clienteNome,
+      roadmapDe(item).personalizacao, corPedido(item)].join(" "));
+    var comuns = tokensPedido.filter(function(t){ return tokensArquivo.indexOf(t) >= 0; });
+    var nota = comuns.length * 2;
+    if (normTxt(arquivo).indexOf(normTxt(item.nome)) >= 0 && item.nome) nota += 5;
+    if (item.prazoEntrega && new Date(item.prazoEntrega + "T23:59:59") < new Date()) nota += 1;
+    return nota;
+  }
+  function sugestoesVinculo(imp){
+    return filaAtiva().map(function(p){
+      return { p: p, nota: pontuarVinculo(p.item, imp) };
+    }).filter(function(x){ return x.nota >= 2; })
+      .sort(function(a, b){ return b.nota - a.nota; });
+  }
+  function renderSugestoesVinculo(){
+    var lista = $("impressorasLista");
+    if (!lista || !bambuEstado || !bambuEstado.impressoras) return;
+    lista.querySelectorAll(".roadmap-vinculo-sugestao").forEach(function(el){ el.remove(); });
+    bambuEstado.impressoras.forEach(function(imp){
+      if (imp.pedidoId || !["imprimindo", "pausada", "preparando"].includes(imp.estado)) return;
+      var sugestoes = sugestoesVinculo(imp);
+      if (!sugestoes.length) return;
+      var caixa = document.createElement("div");
+      caixa.className = "roadmap-item alerta roadmap-vinculo-sugestao";
+      caixa.style.margin = "10px 0";
+      var ambiguo = sugestoes.length > 1 && sugestoes[0].nota - sugestoes[1].nota < 2;
+      caixa.innerHTML = '<div class="roadmap-titulo">' +
+        (ambiguo ? "Qual pedido é esta impressão?" : "Parece ser este pedido") + '</div>' +
+        '<div class="roadmap-detalhe">Arquivo: ' + esc((imp.dados || {}).arquivo || "—") +
+        '<br>Confirme para ligar ao pedido e mudar para imprimindo. Sem confirmar, nada muda.</div>' +
+        '<div class="roadmap-acoes">' + sugestoes.slice(0, 4).map(function(x){
+          return '<button type="button" class="principal" data-confirmar-vinculo="' +
+            esc(imp.serial) + '|' + x.p.item.id + '">' + esc(x.p.item.nome) +
+            (x.p.item.clienteNome ? " · " + esc(x.p.item.clienteNome) : "") + '</button>';
+        }).join("") + '</div>';
+      lista.appendChild(caixa);
+    });
+  }
+  function renderRoadmapImpressoras(){
+    renderManutencao();
+    renderSugestoesVinculo();
+  }
+  function confirmarVinculo(serial, pedidoId){
+    var item = lerHistorico().filter(function(x){ return x.id === pedidoId; })[0];
+    var imp = ((bambuEstado && bambuEstado.impressoras) || [])
+      .filter(function(x){ return x.serial === serial; })[0];
+    if (!item || !imp || !sb || !usuarioAtual) return;
+    sb.from("impressoras_estado").update({ pedido_id: pedidoId }).eq("serial", serial)
+      .then(function(res){
+        if (res.error) { window.alert("Não consegui vincular o pedido."); return; }
+        imp.pedidoId = pedidoId;
+        salvarRoadmapPedido(item, { impressaoSerial: serial,
+          impressaoTarefaId: (imp.dados || {}).tarefaId || "",
+          impressaoArquivo: (imp.dados || {}).arquivo || "",
+          impressaoStatus: imp.estado });
+        mudarStatusPedido(item, "imprimindo", null);
+        renderImpressoras();
+      }).catch(function(){ window.alert("Não consegui vincular o pedido."); });
+  }
+
+  // ---------- carregamento das coleções novas ----------
+  function carregarRoadmap(){
+    if (!sb || !usuarioAtual || roadmapCarregando) return;
+    roadmapCarregando = true;
+    var tabelas = [
+      ["clientes", "clientes"], ["entregas", "entregas"],
+      ["manutencao", "manutencao_registros"], ["pesagens", "pesagens_filamento"],
+      ["sync", "catalogo_sincronizacao"]
+    ];
+    Promise.all(tabelas.map(function(par){
+      return sb.from(par[1]).select("*").limit(200).then(function(res){
+        if (!res.error) roadmapColecoes[par[0]] = res.data || [];
+      }).catch(function(){});
+    })).finally(function(){
+      roadmapCarregando = false;
+      renderRoadmapPedidos();
+      renderManutencao();
+    });
+  }
+
+  // ---------- eventos do roadmap ----------
+  document.addEventListener("click", function(e){
+    var alvo;
+    alvo = e.target.closest("[data-fila-subir],[data-fila-descer]");
+    if (alvo) {
+      var fila = filaAtiva();
+      var idx = fila.findIndex(function(p){
+        return String(p.i) === alvo.getAttribute(alvo.hasAttribute("data-fila-subir")
+          ? "data-fila-subir" : "data-fila-descer");
+      });
+      var destino = alvo.hasAttribute("data-fila-subir") ? idx - 1 : idx + 1;
+      if (idx >= 0 && destino >= 0 && destino < fila.length) {
+        var tmp = fila[idx]; fila[idx] = fila[destino]; fila[destino] = tmp;
+        fila.forEach(function(p, i){ salvarRoadmapPedido(p.item, { ordemFila: i + 1 }); });
+        setTimeout(renderPedidos, 250);
+      }
+      return;
+    }
+    alvo = e.target.closest("[data-editar-pedido-roadmap]");
+    if (alvo) {
+      var item = lerHistorico()[parseInt(alvo.getAttribute("data-editar-pedido-roadmap"), 10)];
+      if (!item) return;
+      var r = roadmapDe(item);
+      var cor = window.prompt("Cor principal do pedido:", corPedido(item));
+      if (cor == null) return;
+      var bairro = window.prompt("Bairro de entrega:", r.bairro || "");
+      if (bairro == null) return;
+      var endereco = window.prompt("Endereço/complemento (opcional):", r.enderecoEntrega || "");
+      if (endereco == null) return;
+      var personalizacao = window.prompt("Personalização (nome/frase/data):", r.personalizacao || "");
+      if (personalizacao == null) return;
+      salvarRoadmapPedido(item, { corPrincipal: cor.trim(), bairro: bairro.trim(),
+        enderecoEntrega: endereco.trim(), personalizacao: personalizacao.trim() })
+        .then(function(){ renderPedidos(); });
+      salvarClienteRoadmap(item.clienteNome, item.clienteWhats, bairro.trim());
+      return;
+    }
+    alvo = e.target.closest("[data-entrega-subir],[data-entrega-descer]");
+    if (alvo) {
+      var entregas = pedidosAprovados().filter(function(p){
+        return (p.item.producaoStatus || "na_fila") !== "entregue";
+      }).sort(function(a, b){
+        var oa = roadmapDe(a.item).entregaOrdem, ob = roadmapDe(b.item).entregaOrdem;
+        return (oa == null ? 999999 : oa) - (ob == null ? 999999 : ob);
+      });
+      var attr = alvo.hasAttribute("data-entrega-subir") ? "data-entrega-subir" : "data-entrega-descer";
+      var pos = entregas.findIndex(function(p){ return String(p.i) === alvo.getAttribute(attr); });
+      var dest = attr === "data-entrega-subir" ? pos - 1 : pos + 1;
+      if (pos >= 0 && dest >= 0 && dest < entregas.length) {
+        var t = entregas[pos]; entregas[pos] = entregas[dest]; entregas[dest] = t;
+        entregas.forEach(function(p, i){ salvarRoadmapPedido(p.item, { entregaOrdem: i + 1 }); });
+        setTimeout(renderPedidos, 250);
+      }
+      return;
+    }
+    alvo = e.target.closest("[data-entrega-whats]");
+    if (alvo) {
+      var pedido = lerHistorico()[parseInt(alvo.getAttribute("data-entrega-whats"), 10)];
+      if (pedido) {
+        var falta = faltaOrcamento(pedido);
+        var msg = "Olá" + (pedido.clienteNome ? ", " + pedido.clienteNome : "") +
+          "! Aqui é da *Print Art*. Seu pedido *" + pedido.nome + "* está pronto." +
+          (falta > 0.005 ? " Falta " + brl(falta) + " para quitar." : "") +
+          " Podemos combinar a entrega?";
+        window.open("https://wa.me/" + numeroWhats(pedido.clienteWhats) +
+          "?text=" + encodeURIComponent(msg), "_blank");
+      }
+      return;
+    }
+    alvo = e.target.closest("[data-cliente-whats]");
+    if (alvo) {
+      window.open("https://wa.me/" + alvo.getAttribute("data-cliente-whats"), "_blank");
+      return;
+    }
+    alvo = e.target.closest("[data-pesar]");
+    if (alvo) {
+      pesarFilamento(filamentos[parseInt(alvo.getAttribute("data-pesar"), 10)]);
+      return;
+    }
+    alvo = e.target.closest("[data-cat-sync]");
+    if (alvo) {
+      prepararSyncProduto(produtosCatalogo[parseInt(alvo.getAttribute("data-cat-sync"), 10)]);
+      return;
+    }
+    alvo = e.target.closest("[data-cat-exportar]");
+    if (alvo) {
+      exportarProduto(produtosCatalogo[parseInt(alvo.getAttribute("data-cat-exportar"), 10)]);
+      return;
+    }
+    alvo = e.target.closest("[data-confirmar-vinculo]");
+    if (alvo) {
+      var partes = alvo.getAttribute("data-confirmar-vinculo").split("|");
+      confirmarVinculo(partes[0], partes[1]);
+    }
+  });
+  document.addEventListener("change", function(e){
+    var sel = e.target.closest ? e.target.closest("[data-prioridade-pedido]") : null;
+    if (!sel) return;
+    var item = lerHistorico()[parseInt(sel.getAttribute("data-prioridade-pedido"), 10)];
+    if (item) salvarRoadmapPedido(item, { prioridade: parseInt(sel.value, 10) })
+      .then(function(){ renderPedidos(); });
+  });
+  ["rapidoCliente", "rapidoWhats", "rapidoNome", "rapidoPreco", "rapidoQtd",
+   "rapidoCor", "rapidoBairro", "rapidoPersonalizacao", "rapidoEntrega", "rapidoPrazo"]
+    .forEach(function(id){
+      var el = $(id);
+      if (el) el.addEventListener("input", atualizarResumoRapido);
+    });
+  if ($("rapidoProduto")) $("rapidoProduto").addEventListener("change", function(){
+    var p = produtoRapidoSelecionado();
+    if (p) {
+      $("rapidoNome").value = p.nome;
+      $("rapidoPreco").value = String(p.preco).replace(".", ",");
+      var extra = dadosProdutoRoadmap(p);
+      if (extra.personalizado && !$("rapidoPersonalizacao").value) {
+        $("rapidoPersonalizacao").placeholder = "Produto personalizado: nome/frase/data";
+      }
+    }
+    atualizarResumoRapido();
+  });
+  if ($("rapidoWhatsBtn")) $("rapidoWhatsBtn").addEventListener("click", function(){
+    var d = dadosRapido();
+    window.open("https://wa.me/" + numeroWhats(d.whats) + "?text=" +
+      encodeURIComponent(mensagemRapida()), "_blank");
+  });
+  if ($("rapidoSalvar")) $("rapidoSalvar").addEventListener("click", function(){
+    salvarOrcamentoRapido(false, this);
+  });
+  if ($("rapidoAprovar")) $("rapidoAprovar").addEventListener("click", function(){
+    salvarOrcamentoRapido(true, this);
+  });
+  if ($("salvarManutencao")) $("salvarManutencao").addEventListener("click", salvarManutencao);
+
 
   // ---------- início (painel) ----------
   function renderInicio(){

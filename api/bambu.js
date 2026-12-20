@@ -605,6 +605,103 @@ async function notificarInicio(jwt, anterior, novo, dispositivo) {
   if (aviso) await enviarPush(jwt, aviso).catch(() => {});
 }
 
+// Etapa 2: só mexe no pedido quando já existe vínculo manual confirmado em
+// impressoras_estado.pedido_id. Sem vínculo, a leitura não adivinha o pedido.
+// Também é somente leitura da impressora: atualiza apenas o banco do app.
+function decidirAtualizacaoPedido(anterior, novo) {
+  if (!anterior?.pedido_id || !novo) return null;
+  const conclusao = decidirConclusao(anterior, novo);
+  if (conclusao) {
+    return {
+      producaoStatus: conclusao.resultado === "concluida" ? "pronto" : "na_fila",
+      impressaoStatus: conclusao.resultado,
+      tarefaId: conclusao.tarefaId || novo.tarefaId || "",
+      arquivo: novo.arquivo || anterior.dados?.arquivo || "",
+      fimEm: new Date().toISOString(),
+    };
+  }
+  if (["preparando", "imprimindo", "pausada"].includes(novo.estado)) {
+    return {
+      producaoStatus: "imprimindo",
+      impressaoStatus: novo.estado,
+      tarefaId: novo.tarefaId || "",
+      arquivo: novo.arquivo || "",
+      inicioEm: novo.inicioEm || null,
+    };
+  }
+  return null;
+}
+
+async function atualizarPedidoVinculado(jwt, anterior, novo, dispositivo) {
+  const decisao = decidirAtualizacaoPedido(anterior, novo);
+  if (!decisao) return;
+  try {
+    const linhas = await sbRest(jwt,
+      "orcamentos?select=id,nome_produto,cliente_nome,status,producao_status,dados&id=eq." +
+      encodeURIComponent(anterior.pedido_id) + "&limit=1");
+    const pedido = linhas && linhas[0];
+    if (!pedido || pedido.status !== "aprovado" ||
+        !["na_fila", "imprimindo"].includes(pedido.producao_status || "na_fila")) return;
+    const roadmapAtual = (pedido.dados || {}).roadmap || {};
+    if (decisao.producaoStatus === pedido.producao_status &&
+        decisao.impressaoStatus === roadmapAtual.impressaoStatus &&
+        (decisao.tarefaId || "") === (roadmapAtual.impressaoTarefaId || "")) return;
+    const dados = pedido.dados || {};
+    const roadmap = { ...(dados.roadmap || {}),
+      impressaoSerial: dispositivo.serial,
+      impressaoTarefaId: decisao.tarefaId || (dados.roadmap || {}).impressaoTarefaId || "",
+      impressaoArquivo: decisao.arquivo || (dados.roadmap || {}).impressaoArquivo || "",
+      impressaoStatus: decisao.impressaoStatus,
+      impressaoInicioEm: decisao.inicioEm || (dados.roadmap || {}).impressaoInicioEm || null,
+      impressaoFimEm: decisao.fimEm || (dados.roadmap || {}).impressaoFimEm || null,
+    };
+    await sbRest(jwt, "orcamentos?id=eq." + encodeURIComponent(pedido.id), {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: {
+        producao_status: decisao.producaoStatus,
+        dados: { ...dados, roadmap },
+      },
+    });
+    // Colunas da migração das etapas 2-10, quando já aplicada. Antes dela,
+    // esta segunda chamada falha em silêncio e dados.roadmap continua válido.
+    await sbRest(jwt, "orcamentos?id=eq." + encodeURIComponent(pedido.id), {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: {
+        impressao_serial: dispositivo.serial,
+        impressao_tarefa_id: roadmap.impressaoTarefaId || null,
+        impressao_arquivo: roadmap.impressaoArquivo || null,
+        impressao_status: roadmap.impressaoStatus,
+        impressao_inicio_em: roadmap.impressaoInicioEm,
+        impressao_fim_em: roadmap.impressaoFimEm,
+      },
+    }).catch(() => {});
+    if (["concluida", "falhou"].includes(decisao.impressaoStatus)) {
+      // Encerra o vínculo: a próxima impressão não pode mover este pedido.
+      await sbRest(jwt, "impressoras_estado?serial=eq." +
+        encodeURIComponent(dispositivo.serial), {
+        method: "PATCH", prefer: "return=minimal", body: { pedido_id: null },
+      }).catch(() => {});
+    }
+    if (decisao.impressaoStatus === "concluida" &&
+        pedido.producao_status !== "pronto") {
+      await enviarPush(jwt, {
+        titulo: "Pedido pronto",
+        corpo: pedido.nome_produto +
+          (pedido.cliente_nome ? " · " + pedido.cliente_nome : ""),
+        aba: "pedidos",
+        tag: "pedido-pronto-" + pedido.id,
+        evento: "pedido-pronto:" + pedido.id + ":" +
+          (roadmap.impressaoTarefaId || roadmap.impressaoFimEm || ""),
+        urgencia: "normal",
+      }).catch(() => {});
+    }
+  } catch {
+    // Vínculo é conveniência operacional; nunca pode quebrar a leitura Bambu.
+  }
+}
+
 
 // Marcos úteis sem spam, inspirados nas notificações de progresso: só
 // metade e reta final (90%), pausa nova e código HMS novo. A decisão é
@@ -1403,6 +1500,7 @@ async function acaoEstado(jwt, forcar, opcoes = {}) {
             await notificarTelemetria(jwt, anterior, dados, d);
             await registrarErros(jwt, dados, d).catch(() => {});
             await registrarHistorico(jwt, anterior, dados, d);
+            await atualizarPedidoVinculado(jwt, anterior, dados, d);
           }
           await sbRest(jwt, "impressoras_estado", {
             method: "POST",
@@ -1506,4 +1604,4 @@ export default async function handler(req, res) {
 }
 
 // Exportados só para teste local.
-export { normalizar, formatarHms, coletarTelemetria, notificarInicio, decidirInicio, decidirAvisosTelemetria, decidirConclusao, verificarAssinaturaMonitor, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };
+export { normalizar, formatarHms, coletarTelemetria, notificarInicio, decidirInicio, decidirAvisosTelemetria, decidirConclusao, decidirAtualizacaoPedido, verificarAssinaturaMonitor, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };

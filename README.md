@@ -367,5 +367,75 @@ ampla do banco: fica só nas variáveis da Vercel, nunca no GitHub/front-end.
 Decisões futuras que precisam de aprovação explícita: qualquer
 MQTT/FTPS/câmera pela rede local, servidor sempre ligado, aplicativo
 nativo/Live Activity e qualquer comando à impressora. A leitura automática
-com o aplicativo fechado foi aprovada como Etapa 1 e está preparada
-localmente, aguardando publicação/ativação e conferência na tela.
+com o aplicativo fechado foi aprovada como Etapa 1, publicada e ativada;
+falta a conferência na tela e nos aparelhos do senhor.
+
+## Roadmap etapas 2–10 — publicado e migrado (20/12/2026)
+
+Desenvolvido durante a noite e publicado na manhã de 20/12/2026 com
+aprovação do senhor, junto da migração aditiva no Supabase. Nenhum
+agendamento novo foi criado e nenhum comando foi enviado à impressora. A Etapa 1 (monitor a cada 5 minutos) não foi alterada no
+seu funcionamento; a leitura Bambu continua somente leitura, com o único
+publish `pushall` já existente.
+
+- **Etapa 2 — pedido ligado à impressão:** sugestão de vínculo por
+  nome do arquivo/pedido/cliente/cor na aba Impressoras, sempre com
+  confirmação manual (ambiguidade mostra as opções). Com vínculo
+  confirmado, a leitura move o pedido para `imprimindo`; conclusão move
+  para `pronto` com push deduplicado “Pedido pronto”; falha volta para
+  `na_fila`. Ao concluir/falhar, o vínculo é encerrado para a próxima
+  impressão não mover o pedido errado. Sem vínculo, nada é adivinhado.
+- **Etapa 3 — fila inteligente:** card em Pedidos com ordem sugerida
+  (urgente/prazo primeiro, depois mesma cor junta), tempo total, término
+  estimado, risco de atraso, prioridade e reordenação manual.
+- **Etapa 4 — estoque por pesagem:** botão “Pesar rolo” com peso bruto,
+  tara, medido, divergência contra o estimado e sugestão de reposição.
+  Só salva após confirmação; nenhum desconto automático novo.
+- **Etapa 5 — custo real:** card no Caixa por produto/canal com vendido,
+  custo (produção + taxa do canal), lucro, margem real, falhas
+  vinculadas e preço sugerido quando a margem fica baixa. Não altera
+  preço nem catálogo sozinho.
+- **Etapa 6 — painel Bambu avançado:** mantém status, ETA, camada,
+  temperaturas, ventiladores, HMS traduzido e histórico da Etapa 0 e
+  soma sugestão de vínculo e manutenção. Câmera ao vivo, rede local e
+  comandos continuam fora, aguardando decisão separada.
+- **Etapa 7 — orçamento rápido WhatsApp:** cliente, produto do catálogo
+  ou manual, preço, quantidade, cor, bairro, personalização, entrega
+  (grátis em Campo Grande a partir de R$ 50) e prazo sugerido pela fila.
+  Salva, abre WhatsApp com mensagem pronta e pode aprovar para a fila
+  mantendo as confirmações existentes de filamento/estoque/sinal.
+- **Etapa 8 — catálogo sincronizado (preparo):** SKU, ID no Meta, tempo,
+  gramas, custo estimado e personalizado no formulário; botão “Preparar
+  Meta” gera payload/hash, lista pendências (foto com marca, descrição,
+  SKU, ID) e exporta JSON. **Nada é alterado no Meta/WhatsApp** sem
+  aprovação e conferência; a publicação continua manual/assistida.
+- **Etapa 9 — clientes e entregas:** cards em Pedidos com histórico por
+  cliente (pedidos, total, falta, bairro, WhatsApp) e lista de entregas
+  com Pix pendente/pago, ordem de rota manual e mensagem “pedido pronto”.
+- **Etapa 10 — manutenção:** contador de horas do histórico, sugestões
+  por horas (mesa, lubrificação, bico, correia, revisão), registro de
+  tipo/data/custo/peça/próxima data ou horas e histórico de cuidados.
+  Intervalos são sugestões editáveis do aplicativo, não ordem da Bambu.
+
+Compatibilidade e banco:
+
+- `supabase/migrations/20261220_roadmap_etapas_2_10.sql` — migração
+  aditiva/idempotente, aplicada em 20/12/2026: tabelas `clientes`,
+  `pesagens_filamento`, `catalogo_sincronizacao`, `entregas` e
+  `manutencao_registros`; colunas novas em `orcamentos`, `filamentos`,
+  `catalogo_produtos` e `impressoes_historico`; RLS para autenticado,
+  anônimo sem acesso.
+- Antes da migração, o front-end guarda os campos do pedido em
+  `orcamentos.dados.roadmap` e coleções novas em reserva local do
+  aparelho; depois dela, as mesmas telas usam colunas/tabelas próprias.
+  Antes de aplicar, parte dos dados novos pode ficar só no aparelho em
+  que foi lançada.
+- Validação local: `node --check` nos scripts inline e em
+  `api/bambu.js`, IDs HTML sem duplicidade, todo `$("id")` com elemento
+  correspondente e `node --test tests/bambu-monitor.test.mjs` (8/8,
+  incluindo vínculo manual, conclusão → pronto e falha → fila).
+
+Publicado no GitHub e migrado no Supabase em 20/12/2026. Falta conferir
+na tela do senhor, aba por aba, antes de considerar as etapas validadas
+no uso real. Nenhum preço, catálogo
+Meta, estoque ou impressão é alterado por este código sem confirmação.
