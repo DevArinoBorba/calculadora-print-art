@@ -20,14 +20,20 @@
 // - Login no máximo 1 tentativa por minuto por instância; após bloqueio
 //   Cloudflare (403/429), segura 5 minutos.
 //
-// Segurança: toda chamada exige o JWT do Supabase do aplicativo (login da
-// empresa). O token da Bambu fica na tabela bambu_conta (RLS só para
-// usuário autenticado) e nunca vai para o GitHub. A senha da Bambu nunca
-// é guardada: só passa por aqui no login.
+// Segurança: as chamadas do aplicativo exigem o JWT do Supabase (login da
+// empresa). A leitura automática com o aplicativo fechado é disparada pelo
+// Supabase Cron (pg_cron + pg_net) a cada 5 minutos e exige assinatura
+// HMAC-SHA256 com timestamp; o segredo fica no Vault e na variável
+// BAMBU_MONITOR_SECRET da Vercel, nunca no GitHub nem no front-end. Nesse
+// caminho o servidor usa SUPABASE_SERVICE_ROLE_KEY (só na Vercel) para ler
+// o estado e disparar o Web Push já existente. O token da Bambu fica na
+// tabela bambu_conta e nunca vai para o GitHub. A senha da Bambu nunca é
+// guardada: só passa por aqui no login.
 //
 // Sem dependências externas: fetch nativo + cliente MQTT mínimo sobre TLS.
 
 import tls from "node:tls";
+import crypto from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { enviarPush } from "./_push.js";
 
@@ -43,6 +49,8 @@ const CACHE_SEGUNDOS = 180; // nova sessão MQTT no máximo a cada 3 min
 const BIND_SEGUNDOS = 24 * 3600; // lista de impressoras no máximo 1x/dia
 const HISTORICO_CACHE_SEGUNDOS = 6 * 3600; // histórico da nuvem: no máximo a cada 6h
 const HISTORICO_INTERVALO_MIN_MS = 60000; // nem o botão manual fura 1 min entre sincronizações
+const MONITOR_INTERVALO_SEGUNDOS = 300; // Supabase Cron: 1 leitura automática a cada 5 min
+const MONITOR_ASSINATURA_TOLERANCIA_SEGUNDOS = 120;
 
 // Ritmo de login por instância (proteção contra martelar a Bambu).
 let ultimoLoginEm = 0;
@@ -57,12 +65,33 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function lerCorpo(req) {
+async function lerCorpoBruto(req) {
   const partes = [];
   for await (const p of req) partes.push(p);
-  const texto = Buffer.concat(partes).toString("utf8");
+  return Buffer.concat(partes).toString("utf8");
+}
+
+function analisarCorpo(texto) {
   if (!texto) return {};
   try { return JSON.parse(texto); } catch { return {}; }
+}
+
+async function lerCorpo(req) {
+  return analisarCorpo(await lerCorpoBruto(req));
+}
+
+// Assinatura do Supabase Cron: HMAC-SHA256 de "<timestamp>.<corpo bruto>".
+// O segredo nunca trafega; um pedido capturado só pode ser repetido dentro
+// da tolerância curta e a leitura é idempotente/deduplicada no banco.
+function verificarAssinaturaMonitor(req, corpoBruto, segredo, agoraSegundos = Math.floor(Date.now() / 1000)) {
+  if (!segredo) return false;
+  const timestamp = String(req.headers["x-printart-timestamp"] || "");
+  const assinatura = String(req.headers["x-printart-signature"] || "").toLowerCase();
+  if (!/^\d{10}$/.test(timestamp) || !/^[0-9a-f]{64}$/.test(assinatura)) return false;
+  if (Math.abs(agoraSegundos - Number(timestamp)) > MONITOR_ASSINATURA_TOLERANCIA_SEGUNDOS) return false;
+  const esperada = crypto.createHmac("sha256", segredo)
+    .update(timestamp + "." + corpoBruto, "utf8").digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(assinatura, "hex"), Buffer.from(esperada, "hex"));
 }
 
 function decodificarJwt(token) {
@@ -550,19 +579,17 @@ async function acaoConectar(jwt, corpo) {
 }
 
 // Notificação de início: dispara quando a leitura vê a impressora sair de
-// um estado parado (pronta/concluída/falhou/offline) para preparando ou
-// imprimindo. Uma vez por tarefa (push_eventos deduplica pelo evento);
-// retomar de pausa não notifica, porque "pausada" já conta como impressão
-// em andamento. Como toda leitura, só acontece quando o aplicativo aberto
-// consulta o estado — com o aplicativo fechado em todos os aparelhos,
-// nada é lido e o aviso sai na próxima abertura, se ainda estiver imprimindo.
-async function notificarInicio(jwt, anterior, novo, dispositivo) {
+// um estado parado (pronta/concluída/falhou/offline) para preparando,
+// imprimindo ou já pausada (começou e pausou entre duas leituras). Uma vez
+// por tarefa (push_eventos deduplica pelo evento); retomar de pausa não
+// notifica, porque "pausada" já conta como impressão em andamento.
+function decidirInicio(anterior, novo, dispositivo) {
   const emAndamento = ["imprimindo", "pausada", "preparando"];
-  if (!anterior.estado || emAndamento.includes(anterior.estado)) return;
-  if (!["preparando", "imprimindo"].includes(novo.estado)) return;
+  if (!anterior?.estado || emAndamento.includes(anterior.estado)) return null;
+  if (!["preparando", "imprimindo", "pausada"].includes(novo.estado)) return null;
   const tarefaId = novo.tarefaId || "";
   const arquivo = novo.arquivo || "";
-  await enviarPush(jwt, {
+  return {
     titulo: "Impressão iniciada",
     corpo: (arquivo ? arquivo + " · " : "") + (dispositivo.nome || "Impressora"),
     aba: "impressoras",
@@ -570,7 +597,12 @@ async function notificarInicio(jwt, anterior, novo, dispositivo) {
     evento: "impressao-inicio:" + (tarefaId ||
       dispositivo.serial + ":" + (novo.inicioEm || arquivo || novo.estado)),
     urgencia: "normal",
-  }).catch(() => {});
+  };
+}
+
+async function notificarInicio(jwt, anterior, novo, dispositivo) {
+  const aviso = decidirInicio(anterior, novo, dispositivo);
+  if (aviso) await enviarPush(jwt, aviso).catch(() => {});
 }
 
 
@@ -608,7 +640,11 @@ function decidirAvisosTelemetria(anterior, novo, dispositivo) {
       }
     }
   }
-  if (anterior.estado === "imprimindo" && novo.estado === "pausada") {
+  const comecouEPausouEntreLeituras =
+    !["imprimindo", "pausada", "preparando"].includes(anterior.estado) &&
+    novo.estado === "pausada" && tarefaNova && tarefaNova !== tarefaAnterior;
+  if ((anterior.estado === "imprimindo" || comecouEPausouEntreLeituras) &&
+      novo.estado === "pausada") {
     avisos.push({
       titulo: "Impressão pausada",
       corpo: corpoBase + (novo.etapaTexto ? " · " + novo.etapaTexto : ""),
@@ -685,18 +721,44 @@ async function registrarErros(jwt, novo, dispositivo) {
   }
 }
 
-async function registrarHistorico(jwt, anterior, novo, dispositivo) {
+// Decide se uma leitura prova o fim de uma tarefa. Além da transição
+// normal, cobre a peça curta que começou e terminou entre duas leituras
+// automáticas: só aceita tarefa nova ou início posterior à leitura anterior,
+// para não renotificar um FINISH/FAILED antigo que continua na telemetria.
+function decidirConclusao(anterior, novo) {
+  if (!anterior?.estado || !novo) return null;
   const estavaImprimindo = ["imprimindo", "pausada", "preparando"].includes(anterior.estado);
-  const terminou = ["concluida", "falhou"].includes(novo.estado) ||
-    (novo.estado === "pronta" && estavaImprimindo && (anterior.dados?.percentual ?? 0) >= 99);
-  if (!estavaImprimindo || !terminou) return;
-  const tarefaId = novo.tarefaId || anterior.dados?.tarefaId || "";
+  const tarefaAnterior = anterior.dados?.tarefaId || "";
+  const tarefaNova = novo.tarefaId || "";
+  const inicioNovo = novo.inicioEm ? new Date(novo.inicioEm).getTime() : 0;
+  const leituraAnterior = anterior.atualizado_em
+    ? new Date(anterior.atualizado_em).getTime() : 0;
+  const tarefaNovaEntreLeituras =
+    (tarefaNova && tarefaNova !== tarefaAnterior) ||
+    (inicioNovo && leituraAnterior && inicioNovo > leituraAnterior);
+
+  if (["concluida", "falhou"].includes(novo.estado) &&
+      (estavaImprimindo || tarefaNovaEntreLeituras)) {
+    return { resultado: novo.estado === "falhou" ? "falhou" : "concluida",
+      tarefaId: tarefaNova || tarefaAnterior };
+  }
+  if (estavaImprimindo && novo.estado === "pronta" &&
+      (anterior.dados?.percentual ?? 0) >= 99) {
+    return { resultado: "concluida", tarefaId: tarefaNova || tarefaAnterior };
+  }
+  return null;
+}
+
+async function registrarHistorico(jwt, anterior, novo, dispositivo) {
+  const conclusao = decidirConclusao(anterior, novo);
+  if (!conclusao) return;
+  const tarefaId = conclusao.tarefaId || "";
   if (tarefaId) {
     const existentes = await sbRest(jwt,
       "impressoes_historico?select=id&tarefa_id=eq." + encodeURIComponent(tarefaId) + "&limit=1");
     if (existentes && existentes.length) return;
   }
-  const inicio = anterior.dados?.inicioEm || novo.inicioEm || null;
+  const inicio = novo.inicioEm || anterior.dados?.inicioEm || null;
   const fim = new Date();
   await sbRest(jwt, "impressoes_historico", {
     method: "POST",
@@ -709,14 +771,14 @@ async function registrarHistorico(jwt, anterior, novo, dispositivo) {
       inicio,
       fim: fim.toISOString(),
       duracao_seg: inicio ? Math.max(0, Math.round((fim - new Date(inicio)) / 1000)) : null,
-      resultado: novo.estado === "falhou" ? "falhou" : "concluida",
-      desconto_status: novo.estado === "falhou" ? "historico" : "pendente",
+      resultado: conclusao.resultado,
+      desconto_status: conclusao.resultado === "falhou" ? "historico" : "pendente",
       dados: novo,
     },
   });
   // Notificação push da conclusão/falha (uma vez por tarefa; se o push
   // falhar, a telemetria não pode quebrar por isso).
-  const falhou = novo.estado === "falhou";
+  const falhou = conclusao.resultado === "falhou";
   const arquivo = novo.arquivo || anterior.dados?.arquivo || "";
   await enviarPush(jwt, {
     titulo: falhou ? "Impressão falhou" : "Impressão concluída",
@@ -1218,64 +1280,150 @@ async function acaoHistorico(jwt, forcar) {
   return { conectado: true, sincronizado: true, cache: false, ...resultado };
 }
 
-async function acaoEstado(jwt, forcar) {
+// Trava atômica compartilhada entre aplicativo e monitor automático.
+// A RPC bambu_leitura_claim (migração da Etapa 1) bloqueia a linha única
+// de bambu_monitor e só concede uma leitura por vez, respeitando intervalo,
+// lease e backoff. Antes da migração, o aplicativo mantém a trava antiga em
+// configuracoes; o monitor, ao contrário, falha fechado sem a RPC.
+async function tentarClaimLeitura(jwt, origem, intervaloSegundos, exigirAtomico) {
+  try {
+    const r = await sbRest(process.env.SUPABASE_SERVICE_ROLE_KEY || jwt, "rpc/bambu_leitura_claim", {
+      method: "POST",
+      body: { p_origem: origem, p_intervalo_segundos: intervaloSegundos },
+    });
+    if (r && typeof r === "object") return { atomico: true, ...r };
+    throw new Error("claim_invalido");
+  } catch (e) {
+    if (exigirAtomico) {
+      const erro = new Error("monitor_nao_configurado");
+      erro.codigo = "monitor_nao_configurado";
+      throw erro;
+    }
+    const agora = Date.now();
+    const tentativas = await sbRest(jwt, "configuracoes?select=valor&chave=eq.bambu_ultima_consulta");
+    const ultima = tentativas?.[0]?.valor?.em
+      ? new Date(tentativas[0].valor.em).getTime() : 0;
+    if (agora - ultima < intervaloSegundos * 1000) {
+      return { atomico: false, claimed: false, motivo: "intervalo",
+        proxima_em: new Date(ultima + intervaloSegundos * 1000).toISOString() };
+    }
+    await sbRest(jwt, "configuracoes", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: { chave: "bambu_ultima_consulta", valor: { em: new Date().toISOString(), origem },
+        atualizado_em: new Date().toISOString() },
+    });
+    return { atomico: false, claimed: true, motivo: "ok" };
+  }
+}
+
+async function finalizarClaimLeitura(jwt, claim, sucesso, erroCodigo) {
+  if (!claim?.atomico || !claim.claimed) return null;
+  return sbRest(process.env.SUPABASE_SERVICE_ROLE_KEY || jwt, "rpc/bambu_leitura_finish", {
+    method: "POST",
+    body: { p_sucesso: !!sucesso, p_erro_codigo: erroCodigo || null },
+  }).catch(() => null);
+}
+
+function codigoErroLeitura(e) {
+  if (e?.codigo) return String(e.codigo).slice(0, 80);
+  const msg = String(e?.message || "");
+  if (/cloudflare|bloqueou|bloqueio/i.test(msg)) return "bambu_bloqueio";
+  if (/MQTT|telemetria/i.test(msg)) return "bambu_mqtt";
+  if (/lista de impressoras|user\/bind/i.test(msg)) return "bambu_bind";
+  return "leitura_falhou";
+}
+
+async function lerEstadoMonitor(jwt) {
+  try {
+    const linhas = await sbRest(process.env.SUPABASE_SERVICE_ROLE_KEY || jwt,
+      "bambu_monitor?select=enabled,last_attempt_at,last_success_at,next_allowed_at,failures,last_error_code,last_origin&id=eq.1");
+    const m = linhas?.[0];
+    if (!m) return null;
+    return {
+      ativo: !!m.enabled,
+      ultimaTentativaEm: m.last_attempt_at,
+      ultimaLeituraEm: m.last_success_at,
+      proximaLeituraEm: m.next_allowed_at,
+      falhasSeguidas: m.failures || 0,
+      ultimoErro: m.last_error_code || null,
+      origem: m.last_origin || null,
+    };
+  } catch {
+    return null; // migração ainda não aplicada: aplicativo continua como antes
+  }
+}
+
+async function acaoEstado(jwt, forcar, opcoes = {}) {
+  const origem = opcoes.origem === "monitor" ? "monitor" : "app";
+  const intervaloSegundos = origem === "monitor" ? MONITOR_INTERVALO_SEGUNDOS : 60;
   const contas = await sbRest(jwt, "bambu_conta?select=*&id=eq.1");
   const conta = contas && contas[0];
-  if (!conta || !conta.access_token) return { conectado: false, impressoras: [] };
+  if (!conta || !conta.access_token) {
+    return { conectado: false, impressoras: [], monitor: await lerEstadoMonitor(jwt),
+      leitura: { origem, claimed: false, motivo: "sem_conta" } };
+  }
 
   let linhas = await sbRest(jwt, "impressoras_estado?select=*&order=nome");
   const agora = Date.now();
   const maisRecente = linhas.reduce((m, l) => Math.max(m, new Date(l.atualizado_em).getTime() || 0), 0);
   const cacheFresco = linhas.length && agora - maisRecente < CACHE_SEGUNDOS * 1000;
+  let leitura = { origem, claimed: false, motivo: cacheFresco && !forcar ? "cache" : "nao_tentou" };
 
   if (!cacheFresco || forcar) {
-    // Trava anti-concorrência: marca a tentativa antes de abrir o MQTT,
-    // para dois aparelhos não abrirem duas sessões ao mesmo tempo.
-    const tentativas = await sbRest(jwt, "configuracoes?select=valor&chave=eq.bambu_ultima_consulta");
-    const ultima = tentativas && tentativas[0] && tentativas[0].valor && tentativas[0].valor.em
-      ? new Date(tentativas[0].valor.em).getTime() : 0;
-    if (agora - ultima >= 60000) {
-      await sbRest(jwt, "configuracoes", {
-        method: "POST",
-        prefer: "resolution=merge-duplicates,return=minimal",
-        body: { chave: "bambu_ultima_consulta", valor: { em: new Date().toISOString() }, atualizado_em: new Date().toISOString() },
-      });
-
-      // Lista de impressoras: só relê na Bambu se vazia ou velha (>24h).
-      const bindVelho = !conta.bind_em || agora - new Date(conta.bind_em).getTime() > BIND_SEGUNDOS * 1000;
-      let dispositivos = linhas.map((l) => ({
-        serial: l.serial, nome: l.nome, modelo: l.modelo, online: l.online,
-      }));
-      if (!linhas.length || bindVelho) {
-        dispositivos = await listarDispositivos(conta.access_token);
-        await salvarConta(jwt, { bind_em: new Date().toISOString() });
-      }
-
-      const relatorios = await coletarTelemetria(conta.uid, conta.access_token,
-        dispositivos.map((d) => d.serial));
-      for (const d of dispositivos) {
-        const print = relatorios[d.serial];
-        const anterior = linhas.find((l) => l.serial === d.serial) || { estado: null, dados: {} };
-        const dados = print ? normalizar(print, d) : (anterior.dados || {});
-        const estado = print ? dados.estado : (d.online === false ? "offline" : anterior.estado || "pronta");
-        if (print) {
-          await notificarInicio(jwt, anterior, dados, d);
-          await notificarTelemetria(jwt, anterior, dados, d);
-          await registrarErros(jwt, dados, d).catch(() => {});
-          await registrarHistorico(jwt, anterior, dados, d);
+    const claim = await tentarClaimLeitura(
+      jwt, origem, intervaloSegundos, origem === "monitor");
+    leitura = { origem, claimed: !!claim.claimed, motivo: claim.motivo || null,
+      proximaEm: claim.proxima_em || null };
+    if (claim.claimed) {
+      try {
+        // Lista de impressoras: só relê na Bambu se vazia ou velha (>24h).
+        const bindVelho = !conta.bind_em || agora - new Date(conta.bind_em).getTime() > BIND_SEGUNDOS * 1000;
+        let dispositivos = linhas.map((l) => ({
+          serial: l.serial, nome: l.nome, modelo: l.modelo, online: l.online,
+        }));
+        if (!linhas.length || bindVelho) {
+          dispositivos = await listarDispositivos(conta.access_token);
+          await salvarConta(jwt, { bind_em: new Date().toISOString() });
         }
-        await sbRest(jwt, "impressoras_estado", {
-          method: "POST",
-          prefer: "resolution=merge-duplicates,return=minimal",
-          body: {
-            serial: d.serial, nome: d.nome, modelo: d.modelo,
-            online: print ? true : d.online,
-            estado, dados,
-            atualizado_em: new Date().toISOString(),
-          },
-        });
+
+        const relatorios = dispositivos.length
+          ? await coletarTelemetria(conta.uid, conta.access_token,
+              dispositivos.map((d) => d.serial))
+          : {};
+        let relatoriosRecebidos = 0;
+        for (const d of dispositivos) {
+          const print = relatorios[d.serial];
+          if (print) relatoriosRecebidos++;
+          const anterior = linhas.find((l) => l.serial === d.serial) || { estado: null, dados: {} };
+          const dados = print ? normalizar(print, d) : (anterior.dados || {});
+          const estado = print ? dados.estado : (d.online === false ? "offline" : anterior.estado || "pronta");
+          if (print) {
+            await notificarInicio(jwt, anterior, dados, d);
+            await notificarTelemetria(jwt, anterior, dados, d);
+            await registrarErros(jwt, dados, d).catch(() => {});
+            await registrarHistorico(jwt, anterior, dados, d);
+          }
+          await sbRest(jwt, "impressoras_estado", {
+            method: "POST",
+            prefer: "resolution=merge-duplicates,return=minimal",
+            body: {
+              serial: d.serial, nome: d.nome, modelo: d.modelo,
+              online: print ? true : d.online,
+              estado, dados,
+              // Sem relatório não fingimos leitura nova da impressora: o
+              // carimbo antigo preserva a prova temporal das transições.
+              atualizado_em: print ? new Date().toISOString() : (anterior.atualizado_em || new Date(0).toISOString()),
+            },
+          });
+        }
+        linhas = await sbRest(jwt, "impressoras_estado?select=*&order=nome");
+        leitura.relatoriosRecebidos = relatoriosRecebidos;
+        await finalizarClaimLeitura(jwt, claim, true, null);
+      } catch (e) {
+        await finalizarClaimLeitura(jwt, claim, false, codigoErroLeitura(e));
+        throw e;
       }
-      linhas = await sbRest(jwt, "impressoras_estado?select=*&order=nome");
     }
   }
 
@@ -1283,6 +1431,8 @@ async function acaoEstado(jwt, forcar) {
     conectado: true,
     email: conta.email,
     tokenExpiraEm: conta.token_expira_em,
+    monitor: await lerEstadoMonitor(jwt),
+    leitura,
     impressoras: linhas.map((l) => ({
       serial: l.serial, nome: l.nome, modelo: l.modelo, online: l.online,
       estado: l.estado, dados: l.dados || {}, pedidoId: l.pedido_id,
@@ -1291,12 +1441,58 @@ async function acaoEstado(jwt, forcar) {
   };
 }
 
+async function acaoMonitor(req, res, corpo) {
+  const segredo = process.env.BAMBU_MONITOR_SECRET || "";
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!segredo || !serviceKey) {
+    return json(res, 503, { ok: false, codigo: "monitor_nao_configurado" });
+  }
+  // pg_net serializa jsonb com espaçamento próprio; por isso a assinatura
+  // cobre a forma canônica fixa, e nenhum campo extra é aceito.
+  if (!corpo || Object.keys(corpo).length !== 1 || corpo.acao !== "monitor") {
+    return json(res, 400, { ok: false, codigo: "corpo_invalido" });
+  }
+  if (!verificarAssinaturaMonitor(req, '{"acao":"monitor"}', segredo)) {
+    return json(res, 403, { ok: false, codigo: "assinatura_invalida" });
+  }
+  try {
+    const r = await acaoEstado(serviceKey, false, { origem: "monitor" });
+    return json(res, 200, {
+      ok: true,
+      conectado: !!r.conectado,
+      leitura: r.leitura || null,
+      monitor: r.monitor || null,
+      impressoras: (r.impressoras || []).map((i) => ({
+        nome: i.nome, estado: i.estado, atualizadoEm: i.atualizadoEm,
+      })),
+    });
+  } catch (e) {
+    const codigo = codigoErroLeitura(e);
+    if (codigo === "token_expirado") {
+      const dia = new Date().toISOString().slice(0, 10);
+      await enviarPush(serviceKey, {
+        titulo: "Reconecte a conta Bambu",
+        corpo: "A conexão venceu e os avisos com o aplicativo fechado pausaram. Abra Impressoras para conectar de novo.",
+        aba: "impressoras",
+        tag: "bambu-token-expirado",
+        evento: "bambu-token-expirado:" + dia,
+        urgencia: "high",
+      }).catch(() => {});
+      return json(res, 200, { ok: false, conectado: true, codigo });
+    }
+    return json(res, codigo === "monitor_nao_configurado" ? 503 : 502,
+      { ok: false, codigo });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { erro: "Método não permitido." });
   try {
+    const corpoBruto = await lerCorpoBruto(req);
+    const corpo = analisarCorpo(corpoBruto);
+    if (corpo.acao === "monitor") return await acaoMonitor(req, res, corpo);
     const sessao = await verificarUsuario(req);
     if (!sessao) return json(res, 401, { erro: "Entre no aplicativo para usar as impressoras." });
-    const corpo = await lerCorpo(req);
     if (corpo.acao === "conectar") return json(res, 200, await acaoConectar(sessao.jwt, corpo));
     if (corpo.acao === "estado") return json(res, 200, await acaoEstado(sessao.jwt, !!corpo.forcar));
     if (corpo.acao === "historico") return json(res, 200, await acaoHistorico(sessao.jwt, !!corpo.forcar));
@@ -1310,4 +1506,4 @@ export default async function handler(req, res) {
 }
 
 // Exportados só para teste local.
-export { normalizar, formatarHms, coletarTelemetria, notificarInicio, decidirAvisosTelemetria, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };
+export { normalizar, formatarHms, coletarTelemetria, notificarInicio, decidirInicio, decidirAvisosTelemetria, decidirConclusao, verificarAssinaturaMonitor, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };

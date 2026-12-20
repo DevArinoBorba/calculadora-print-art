@@ -3939,11 +3939,20 @@
     }
     var lista = (bambuEstado && bambuEstado.impressoras) || [];
     if (conectado) {
+      var monitorTxt = "";
+      if (bambuEstado.monitor) {
+        monitorTxt = bambuEstado.monitor.ativo
+          ? " · avisos com o aplicativo fechado ativos" +
+            (bambuEstado.monitor.ultimaLeituraEm
+              ? " · última leitura automática " + dataHoraTxt(bambuEstado.monitor.ultimaLeituraEm) : "")
+          : " · avisos com o aplicativo fechado desativados";
+      }
       $("bambuContaInfo").textContent =
         (bambuEstado.email ? "Conta " + bambuEstado.email + " · " : "") +
         lista.length + (lista.length === 1 ? " impressora" : " impressoras") +
         (bambuEstado.tokenExpiraEm
-          ? " · conexão válida até " + dataHoraTxt(bambuEstado.tokenExpiraEm) : "");
+          ? " · conexão válida até " + dataHoraTxt(bambuEstado.tokenExpiraEm) : "") +
+        monitorTxt;
       $("impressorasLista").innerHTML = lista.length
         ? lista.map(function(imp){ return htmlImpressora(imp, false); }).join("")
         : '<p class="hist-vazio">Nenhuma impressora encontrada nessa conta ainda.</p>';

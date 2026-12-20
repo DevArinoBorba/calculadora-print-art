@@ -231,9 +231,13 @@ Limites honestos: é **somente leitura** (a Bambu permite terceiros lerem o
 estado; comandar/pausar continua só nos aplicativos dela). A câmera não
 vem pela nuvem. Para não cair na regra da Bambu contra abrir/fechar
 conexão toda hora (ban de 24h a 7 dias), o estado fica em cache no banco
-e renova no máximo a cada 3 minutos enquanto o aplicativo está aberto —
-não é tempo real de segundo em segundo, e com o aplicativo fechado nada é
-consultado.
+e renova no máximo a cada 3 minutos enquanto o aplicativo está aberto.
+A Etapa 1 do roadmap prepara também a leitura automática com o aplicativo
+fechado a cada 5 minutos pelo Supabase Cron; ela só passa a valer depois de
+publicar o código, configurar as variáveis da Vercel, aplicar a migração e
+rodar a ativação manual. Não é tempo real de segundo em segundo: um evento
+pode levar até cerca de 5 minutos para ser percebido, e mais se houver
+backoff por falha/token vencido.
 
 ## Relatório do mês (aba Caixa)
 
@@ -303,8 +307,40 @@ gatilho em `api/bambu.js`). As subscriptions ficam em
 `push_subscriptions` (RLS só para quem está logado; aparelho morto é
 apagado automaticamente). A chave privada VAPID fica só na tabela
 `push_config` do Supabase, sem leitura direta — a função serverless lê
-pela RPC `push_config_interna` com o login do aplicativo. Ela não está
-neste repositório nem no front-end.
+pela RPC `push_config_interna`. Ela não está neste repositório nem no
+front-end.
+
+### Leitura automática com o aplicativo fechado (Etapa 1)
+
+Arquitetura preparada sem custo novo e sem computador ligado na casa:
+Supabase `pg_cron` a cada 5 minutos chama `bambu_monitor_disparar()`, que
+usa `pg_net` para POST assinado com HMAC-SHA256 em `/api/bambu`
+(`{"acao":"monitor"}`). A Vercel confere timestamp/assinatura, usa
+`SUPABASE_SERVICE_ROLE_KEY` somente no servidor, abre **uma** sessão MQTT
+somente leitura (único publish: `pushall`), atualiza estado/histórico e
+dispara os mesmos pushes deduplicados. Aplicativo e monitor disputam a
+mesma trava atômica no banco, então não abrem duas sessões ao mesmo tempo.
+Falhas entram em backoff de 5, 10, 20, 40 e até 60 minutos; token Bambu
+vencido avisa no máximo uma vez por dia e também espera 60 minutos.
+
+Arquivos:
+
+- `supabase/migrations/20261220_bambu_monitor.sql` — cria extensões,
+  tabela `bambu_monitor` desativada, trava/backoff e disparador; **não**
+  cria o job nem ativa nada.
+- `supabase/ativacao-bambu-monitor.sql` — grava URL/segredo no Vault,
+  agenda `printart-bambu-monitor` em `*/5 * * * *` e liga `enabled`.
+- `supabase/desativacao-bambu-monitor.sql` — desliga `enabled` e remove o job.
+- `tests/bambu-monitor.test.mjs` — HMAC e transições com mocks.
+
+Ativação, nesta ordem: publicar o código; na Vercel Production configurar
+`BAMBU_MONITOR_SECRET` (longo/aleatório) e `SUPABASE_SERVICE_ROLE_KEY`;
+aplicar a migração; substituir URL de produção e o mesmo segredo no arquivo
+de ativação e rodá-lo uma vez; conferir `cron.job`, `bambu_monitor`,
+`net._http_response` e a aba Impressoras; testar com o aplicativo fechado
+em todos os aparelhos e reativar push no Android se necessário. Para
+desativar, rodar o arquivo de desativação. A `service_role` é uma chave
+ampla do banco: fica só nas variáveis da Vercel, nunca no GitHub/front-end.
 
 
 ## Referências externas avaliadas (20/12/2026)
@@ -328,7 +364,8 @@ neste repositório nem no front-end.
   histórico e estatísticas. Nenhum código foi copiado; inspirou busca/
   filtro, meses e custo médio do histórico já guardado no Supabase.
 
-Decisões futuras que precisam de aprovação explícita: leitura automática
-no servidor com o aplicativo fechado (risco de limite da conta), qualquer
+Decisões futuras que precisam de aprovação explícita: qualquer
 MQTT/FTPS/câmera pela rede local, servidor sempre ligado, aplicativo
-nativo/Live Activity e qualquer comando à impressora.
+nativo/Live Activity e qualquer comando à impressora. A leitura automática
+com o aplicativo fechado foi aprovada como Etapa 1 e está preparada
+localmente, aguardando publicação/ativação e conferência na tela.
