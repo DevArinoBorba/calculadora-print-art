@@ -300,6 +300,16 @@
   .imp-grade .rot{color:var(--muted); font-weight:800; font-size:.68rem;
     text-transform:uppercase; letter-spacing:.6px; display:block; margin-bottom:3px;}
   .imp-grade b{font-size:1.02rem; font-variant-numeric:tabular-nums; word-break:break-word;}
+  .imp-marcos{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+  .imp-marco{font-size:.72rem; font-weight:800; color:var(--muted);
+    background:var(--cinza); border:1px solid var(--borda); border-radius:999px;
+    padding:5px 9px; font-variant-numeric:tabular-nums;}
+  .imp-marco.ok{color:#fff; background:#1faa55; border-color:#1faa55;}
+  .imp-cor{display:inline-block; width:12px; height:12px; border-radius:50%;
+    border:1px solid rgba(17,17,19,.25); vertical-align:-1px; margin-right:6px;}
+  .imp-temp-barra{height:6px; background:#e9e9ed; border-radius:999px;
+    overflow:hidden; margin-top:7px;}
+  .imp-temp-barra>div{height:100%; border-radius:999px; background:var(--vermelho);}
   .imp-erro{background:#fdeef1; border:1.5px solid #f6c6d0; color:var(--vermelho-escuro);
     border-radius:12px; padding:11px 13px; margin-top:14px; font-weight:700; font-size:.9rem;}
   .imp-vinculo{margin-top:16px;}
@@ -341,6 +351,17 @@
     padding:2px 7px; margin-left:6px; vertical-align:1px; color:#fff; background:#1faa55;}
   .selo-resultado.falhou{background:var(--vermelho);}
   .selo-resultado.imprimindo{background:#f0a500;}
+  .hist-imp-controles{display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px;}
+  .hist-imp-controles input,.hist-imp-controles select{width:100%; min-width:0;
+    padding:11px; border:1.5px solid var(--borda); border-radius:11px;
+    background:#fff; font:inherit; color:var(--texto);}
+  .hist-meses{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;
+    align-items:end; margin:2px 0 14px; min-height:74px;}
+  .hist-mes{text-align:center; color:var(--muted); font-size:.68rem; font-weight:800;}
+  .hist-mes-barra{height:48px; display:flex; align-items:flex-end; justify-content:center;}
+  .hist-mes-barra>div{width:100%; max-width:34px; min-height:3px; border-radius:7px 7px 3px 3px;
+    background:linear-gradient(180deg,var(--vermelho),var(--vermelho-escuro));}
+  .hist-mes b{display:block; color:var(--texto); font-size:.72rem; margin-top:3px;}
   .desconto-box{margin-top:10px; background:#fff7e6; border:1.5px solid #f5c04e;
     border-radius:12px; padding:11px 12px;}
   .desconto-box .titulo{font-weight:800; font-size:.9rem; color:#7a5200;}
@@ -1088,6 +1109,15 @@
       <p class="aviso" style="display:block" id="historicoSyncInfo">Histórico da nuvem da Bambu:
         peça, capa, gramas e tempo de cada impressão. Gramas e tempo estimado vêm do fatiador.</p>
       <div id="impressoesStats"></div>
+      <div class="hist-imp-controles">
+        <input type="search" id="historicoBusca" placeholder="Buscar peça no histórico" aria-label="Buscar peça no histórico">
+        <select id="historicoFiltro" aria-label="Filtrar histórico por resultado">
+          <option value="todas">Todas</option>
+          <option value="concluida">Concluídas</option>
+          <option value="falhou">Falhou/cancelou</option>
+          <option value="pendente">Desconto pendente</option>
+        </select>
+      </div>
       <div id="impressoesHistorico"></div>
     </section>
     <section class="card">
@@ -1369,7 +1399,7 @@
 
       <div class="conta-secao">
         <h3>Notificações neste aparelho</h3>
-        <p class="dica" id="pushStatus">Pedido novo, impressão iniciada e concluída e filamento acabando, mesmo com o aplicativo fechado.</p>
+        <p class="dica" id="pushStatus">Pedido novo, impressão iniciada, metade/reta final, pausada, concluída/falhou e filamento acabando, mesmo com o aplicativo fechado.</p>
         <button class="btn btn-preto" id="ativarPush" type="button">Ativar notificações</button>
         <button class="link-btn" id="desativarPush" type="button" style="display:none;margin-top:10px">Desativar neste aparelho</button>
         <p class="aviso" id="pushAviso"></p>
@@ -2745,11 +2775,11 @@
       return;
     }
     if (pushAtivoNesteAparelho && Notification.permission === "granted") {
-      status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão iniciada e concluída e filamento acabando.";
+      status.textContent = "Ativadas neste aparelho (" + nomeAparelho() + "): pedido novo, impressão iniciada, metade/reta final, pausada, concluída/falhou e filamento acabando.";
       btnDesativar.style.display = "block";
       return;
     }
-    status.textContent = "Pedido novo, impressão iniciada e concluída e filamento acabando, mesmo com o aplicativo fechado.";
+    status.textContent = "Pedido novo, impressão iniciada, metade/reta final, pausada, concluída/falhou e filamento acabando, mesmo com o aplicativo fechado.";
     btnAtivar.style.display = "";
   }
   function atualizarAvisoPushInicio(){
@@ -3800,11 +3830,25 @@
           d.camadaTotal + '</b>' : '') +
         '</div></div>' +
         '<div class="imp-barra' + (imp.estado === "imprimindo" ? " ativa" : "") +
-        '"><div style="width:' + pct + '%"></div></div>';
+        '"><div style="width:' + pct + '%"></div></div>' +
+        (imprimindo ? '<div class="imp-marcos" aria-label="Marcos da impressão">' +
+          [25,50,75,90].map(function(marco){
+            return '<span class="imp-marco' + (pct >= marco ? " ok" : "") + '">' +
+              marco + '%</span>';
+          }).join("") + '</div>' : '');
     }
     if (!compacta) {
       var cel = function(rot, val){
         return '<div><span class="rot">' + rot + '</span><b>' + val + '</b></div>';
+      };
+      var celTemp = function(rot, atual, alvo, extra){
+        if (atual == null) return cel(rot, "—");
+        var pctTemp = alvo ? Math.max(0, Math.min(100, atual / alvo * 100)) : 0;
+        return '<div><span class="rot">' + rot + '</span><b>' +
+          Math.round(atual) + "°C" + (alvo ? " / " + Math.round(alvo) + "°C" : "") +
+          (extra || "") + '</b>' + (alvo
+            ? '<div class="imp-temp-barra"><div style="width:' + pctTemp + '%"></div></div>'
+            : '') + '</div>';
       };
       var horasImp = horasImpressoraTxt(imp.serial);
       html += '<div class="imp-grade">' +
@@ -3812,16 +3856,25 @@
         cel("Termina às", imprimindo ? horaTxt(d.terminaEm) : "—") +
         cel("Etapa", d.etapaTexto ? esc(d.etapaTexto) : "—") +
         cel("Camada", d.camadaTotal ? (d.camadaAtual || 0) + " de " + d.camadaTotal : "—") +
-        cel("Bico", d.bicoTemp != null ? Math.round(d.bicoTemp) + "°C" +
-          (d.bicoAlvo ? " / " + Math.round(d.bicoAlvo) + "°C" : "") +
-          (d.bicoDiametro ? " · " + esc(d.bicoDiametro) + " mm" : "") : "—") +
-        cel("Mesa", d.mesaTemp != null ? Math.round(d.mesaTemp) + "°C" +
-          (d.mesaAlvo ? " / " + Math.round(d.mesaAlvo) + "°C" : "") : "—") +
-        cel("Velocidade", d.velocidadePct != null ? d.velocidadePct + "%" : "—") +
+        celTemp("Bico", d.bicoTemp, d.bicoAlvo,
+          d.bicoDiametro ? " · " + esc(d.bicoDiametro) + " mm" : "") +
+        celTemp("Mesa", d.mesaTemp, d.mesaAlvo) +
+        cel("Câmara", d.camaraTemp != null ? Math.round(d.camaraTemp) + "°C" +
+          (d.camaraAlvo ? " / " + Math.round(d.camaraAlvo) + "°C" : "") : "—") +
+        cel("Velocidade", d.velocidadePct != null ? d.velocidadePct + "%" +
+          (d.velocidadeNivel != null ? " · nível " + d.velocidadeNivel : "") : "—") +
+        cel("Tipo de bico", d.bicoTipo ? esc(String(d.bicoTipo).replace(/_/g, " ")) : "—") +
+        cel("Origem", d.tipoImpressao ? esc(String(d.tipoImpressao).replace(/_/g, " ")) : "—") +
         cel("Wi-Fi", d.wifi ? esc(d.wifi) : "—") +
         cel("Horas impressas", horasImp) +
         cel("Luz da câmara", d.luzCamara ? (d.luzCamara === "on" ? "Ligada" : "Desligada") : "—") +
         cel("Cartão SD", d.sdcard ? "Inserido" : "—") +
+        cel("Firmware", d.firmwareAtual ? esc(d.firmwareAtual) +
+          (d.firmwareNovo ? " → " + esc(d.firmwareNovo) + " disponível" : "") : "—") +
+        cel("Câmera", d.camera && (d.camera.gravacao || d.camera.timelapse)
+          ? esc([d.camera.gravacao === "enable" ? "gravando" : "",
+              d.camera.timelapse === "enable" ? "timelapse" : "",
+              d.camera.resolucao || ""].filter(Boolean).join(" · ") || "—") : "—") +
         cel("Início", d.inicioEm ? dataHoraTxt(d.inicioEm) : "—");
       if (d.ventoinhas && (d.ventoinhas.peca != null || d.ventoinhas.auxiliar != null ||
           d.ventoinhas.dissipador != null || d.ventoinhas.camara != null)) {
@@ -3832,8 +3885,12 @@
       }
       (d.filamentos || []).forEach(function(f){
         html += cel("Filamento " + esc(f.origem || ""),
+          (f.cor ? '<span class="imp-cor" style="background:' + esc(f.cor) + '"></span>' : "") +
           esc(f.tipo || "") + (f.restantePct != null && f.restantePct > 0
-            ? " · " + f.restantePct + "%" : ""));
+            ? " · " + f.restantePct + "%" : "") +
+          (f.bicoMin && f.bicoMax ? "<br>" + Math.round(f.bicoMin) + "–" +
+            Math.round(f.bicoMax) + "°C" : "") +
+          (f.umidade != null ? "<br>umidade " + Math.round(f.umidade) + "%" : ""));
       });
       html += '</div>';
       if ((d.errosTraduzidos && d.errosTraduzidos.length) || d.erroImpressao) {
@@ -4007,6 +4064,15 @@
     var el = $("impressoesHistorico"), stats = $("impressoesStats");
     if (!el) return;
     var linhas = historicoImpressoes;
+    var buscaEl = $("historicoBusca"), filtroEl = $("historicoFiltro");
+    var busca = buscaEl ? buscaEl.value.trim().toLowerCase() : "";
+    var filtro = filtroEl ? filtroEl.value : "todas";
+    var linhasVisiveis = linhas.filter(function(h){
+      if (busca && String(h.arquivo || "").toLowerCase().indexOf(busca) < 0) return false;
+      if (filtro === "pendente") return h.desconto_status === "pendente";
+      if (filtro !== "todas") return h.resultado === filtro;
+      return true;
+    });
     if (stats) {
       if (!linhas.length) { stats.innerHTML = ""; }
       else {
@@ -4028,6 +4094,42 @@
         var cel = function(rot, val){
           return '<div><span class="rot">' + rot + '</span><b>' + val + '</b></div>';
         };
+        // Custo pelos parâmetros atuais da calculadora, sem embalagem:
+        // filamento + energia + depreciação + falha. É estimativa do
+        // histórico, não lançamento no caixa nem desconto de estoque.
+        var segConcluidas = concluidas.reduce(function(soma, h){
+          return soma + (parseFloat(h.duracao_seg) || 0);
+        }, 0);
+        var horasConcluidas = segConcluidas / 3600;
+        var custoFilamento = gramasTotal / (num("pesoRolo") || 1000) * num("precoRolo");
+        var custoEnergia = (num("potencia") / 1000) * horasConcluidas * num("tarifa");
+        var custoDepreciacao = (num("valorImpressora") / (num("vidaUtil") || 1)) * horasConcluidas;
+        var custoHistorico = (custoFilamento + custoEnergia + custoDepreciacao) *
+          (1 + num("falha") / 100);
+        var gramasPorCor = {};
+        concluidas.forEach(function(h){
+          var cor = h.dados && h.dados.cor_inferida;
+          if (cor) gramasPorCor[cor] = (gramasPorCor[cor] || 0) + (parseFloat(h.gramas) || 0);
+        });
+        var corTopo = Object.entries(gramasPorCor).sort(function(a,b){ return b[1] - a[1]; })[0];
+        var corMaisUsada = corTopo ? corTopo[0] + " · " + (gramasTxt(corTopo[1]) || "") : null;
+        var meses = [];
+        for (var mi = 5; mi >= 0; mi--) {
+          var ref = new Date(agora.getFullYear(), agora.getMonth() - mi, 1);
+          var qtdMes = linhas.filter(function(h){
+            var d = h.fim ? new Date(h.fim) : null;
+            return d && d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+          }).length;
+          meses.push({ rotulo: ref.toLocaleDateString("pt-BR", { month:"short" }).replace(".", ""),
+            qtd: qtdMes });
+        }
+        var maiorMes = Math.max.apply(null, meses.map(function(m){ return m.qtd; }).concat([1]));
+        var mesesHtml = '<div class="hist-meses" aria-label="Impressões nos últimos seis meses">' +
+          meses.map(function(m){
+            return '<div class="hist-mes"><div class="hist-mes-barra"><div style="height:' +
+              Math.max(6, m.qtd / maiorMes * 100) + '%"></div></div><b>' + m.qtd +
+              '</b>' + esc(m.rotulo) + '</div>';
+          }).join("") + '</div>';
         stats.innerHTML = '<div class="hist-imp-stats">' +
           cel("Impressões", linhas.length + " · " + noMes + " no mês") +
           cel("Taxa de sucesso", terminadas
@@ -4038,7 +4140,13 @@
           cel("Filamento (estimado)", gramasTotal >= 1000
             ? (Math.round(gramasTotal / 100) / 10).toString().replace(".", ",") + " kg"
             : gramasTxt(gramasTotal) || "—") +
-          '</div>';
+          cel("Custo estimado", brl(custoHistorico)) +
+          cel("Custo médio/concluída", concluidas.length
+            ? brl(custoHistorico / concluidas.length) : "—") +
+          cel("Tempo médio", concluidas.length
+            ? tempoRestanteTxt(segConcluidas / concluidas.length / 60) : "—") +
+          cel("Cor mais usada", corMaisUsada || "—") +
+          '</div>' + mesesHtml;
       }
     }
     if (!linhas.length) {
@@ -4046,7 +4154,11 @@
         'Toque em Importar da Bambu para trazer o histórico da nuvem.</p>';
       return;
     }
-    el.innerHTML = linhas.slice(0, 60).map(function(h){
+    if (!linhasVisiveis.length) {
+      el.innerHTML = '<p class="hist-vazio">Nenhuma impressão bate com a busca/filtro.</p>';
+      return;
+    }
+    el.innerHTML = linhasVisiveis.slice(0, 60).map(function(h){
       var dur = h.duracao_seg ? tempoRestanteTxt(h.duracao_seg / 60) : null;
       var est = h.tempo_estimado_seg ? tempoRestanteTxt(h.tempo_estimado_seg / 60) : null;
       var rotulo = h.resultado === "falhou" ? "Falhou/cancelou"
@@ -4098,10 +4210,15 @@
       }
       return html + '</div></div>';
     }).join("") +
-    (linhas.length > 60
-      ? '<p class="hist-vazio">Mostrando as 60 mais recentes de ' + linhas.length +
-        ' impressões guardadas.</p>' : "");
+    (linhasVisiveis.length > 60
+      ? '<p class="hist-vazio">Mostrando as 60 mais recentes de ' + linhasVisiveis.length +
+        ' impressões neste filtro.</p>' : "");
   }
+  ["historicoBusca", "historicoFiltro"].forEach(function(id){
+    var campo = $(id);
+    if (campo) campo.addEventListener("input", renderHistoricoImpressoes);
+    if (campo) campo.addEventListener("change", renderHistoricoImpressoes);
+  });
   function carregarHistoricoImpressoes(){
     if (!sb || !usuarioAtual) return;
     sb.from("impressoes_historico")

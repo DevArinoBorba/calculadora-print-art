@@ -425,6 +425,10 @@ function normalizar(print, dispositivo) {
           origem: "AMS", tipo: tray.tray_type,
           cor: tray.tray_color ? "#" + String(tray.tray_color).slice(0, 6) : null,
           restantePct: numero(tray.remain),
+          bicoMin: numero(tray.nozzle_temp_min),
+          bicoMax: numero(tray.nozzle_temp_max),
+          umidade: numero(ams.humidity_raw ?? ams.humidity),
+          temperatura: numero(ams.temp),
         });
       }
     }
@@ -434,9 +438,16 @@ function normalizar(print, dispositivo) {
       origem: "externo", tipo: print.vt_tray.tray_type,
       cor: print.vt_tray.tray_color ? "#" + String(print.vt_tray.tray_color).slice(0, 6) : null,
       restantePct: numero(print.vt_tray.remain),
+      bicoMin: numero(print.vt_tray.nozzle_temp_min),
+      bicoMax: numero(print.vt_tray.nozzle_temp_max),
     });
   }
   const ventoinha = (v) => { const n = numero(v); return n === null ? null : Math.round(n / 15 * 100); };
+  const atualizacao = print.upgrade_state && typeof print.upgrade_state === "object"
+    ? print.upgrade_state : {};
+  const versoes = Array.isArray(atualizacao.new_ver_list) ? atualizacao.new_ver_list : [];
+  const ota = versoes.find((v) => v && v.name === "ota") || versoes[0] || {};
+  const camera = print.ipcam && typeof print.ipcam === "object" ? print.ipcam : {};
   return {
     estado: dispositivo.online === false ? "offline" : (ESTADOS[estadoBruto] || (estadoBruto ? estadoBruto.toLowerCase() : "pronta")),
     estadoBruto,
@@ -453,6 +464,7 @@ function normalizar(print, dispositivo) {
     mesaTemp: numero(print.bed_temper),
     mesaAlvo: numero(print.bed_target_temper),
     camaraTemp: numero(print.chamber_temper),
+    camaraAlvo: numero(print.chamber_target_temper),
     velocidadeNivel: numero(print.spd_lvl),
     velocidadePct: numero(print.spd_mag),
     ventoinhas: {
@@ -463,6 +475,17 @@ function normalizar(print, dispositivo) {
     },
     wifi: print.wifi_signal || null,
     bicoDiametro: print.nozzle_diameter || null,
+    bicoTipo: print.nozzle_type || null,
+    tipoImpressao: print.print_type || null,
+    etapaSub: numero(print.mc_print_sub_stage),
+    firmwareAtual: ota.cur_ver || null,
+    firmwareNovo: ota.new_ver && ota.new_ver !== ota.cur_ver ? ota.new_ver : null,
+    atualizacaoStatus: atualizacao.status || null,
+    camera: {
+      gravacao: camera.ipcam_record || null,
+      timelapse: camera.timelapse || null,
+      resolucao: camera.resolution || null,
+    },
     errosHms: formatarHms(print.hms),
     hmsConhecido: Array.isArray(print.hms),
     errosTraduzidos: formatarHms(print.hms).map((c) => ({
@@ -548,6 +571,74 @@ async function notificarInicio(jwt, anterior, novo, dispositivo) {
       dispositivo.serial + ":" + (novo.inicioEm || arquivo || novo.estado)),
     urgencia: "normal",
   }).catch(() => {});
+}
+
+
+// Marcos úteis sem spam, inspirados nas notificações de progresso: só
+// metade e reta final (90%), pausa nova e código HMS novo. A decisão é
+// pura/testável; o envio continua deduplicado por evento no push_eventos.
+// Não dispara na primeira leitura de uma tarefa já avançada, porque sem
+// leitura anterior não há prova de que o marco acabou de ser cruzado.
+function decidirAvisosTelemetria(anterior, novo, dispositivo) {
+  const avisos = [];
+  if (!anterior || !anterior.estado || !novo) return avisos;
+  const tarefaAnterior = anterior.dados?.tarefaId || "";
+  const tarefaNova = novo.tarefaId || "";
+  const mesmaTarefa = !tarefaAnterior || !tarefaNova || tarefaAnterior === tarefaNova;
+  const arquivo = novo.arquivo || anterior.dados?.arquivo || "";
+  const baseEvento = tarefaNova || dispositivo.serial + ":" + (novo.inicioEm || arquivo);
+  const corpoBase = (arquivo ? arquivo + " · " : "") + (dispositivo.nome || "Impressora");
+
+  if (mesmaTarefa && ["imprimindo", "pausada"].includes(novo.estado)) {
+    const pctAntes = numero(anterior.dados?.percentual);
+    const pctAgora = numero(novo.percentual);
+    if (pctAntes !== null && pctAgora !== null) {
+      for (const marco of [50, 90]) {
+        if (pctAntes < marco && pctAgora >= marco) {
+          avisos.push({
+            titulo: marco === 90 ? "Impressão na reta final" : "Impressão na metade",
+            corpo: corpoBase + " · " + Math.round(pctAgora) + "%" +
+              (novo.restanteMin != null ? " · faltam " + Math.round(novo.restanteMin) + " min" : ""),
+            aba: "impressoras",
+            tag: "impressao-progresso-" + (tarefaNova || dispositivo.serial),
+            evento: "impressao-marco:" + baseEvento + ":" + marco,
+            urgencia: "normal",
+          });
+        }
+      }
+    }
+  }
+  if (anterior.estado === "imprimindo" && novo.estado === "pausada") {
+    avisos.push({
+      titulo: "Impressão pausada",
+      corpo: corpoBase + (novo.etapaTexto ? " · " + novo.etapaTexto : ""),
+      aba: "impressoras",
+      tag: "impressao-pausa-" + (tarefaNova || dispositivo.serial),
+      evento: "impressao-pausa:" + baseEvento + ":" + (novo.percentual ?? ""),
+      urgencia: "high",
+    });
+  }
+  if (novo.hmsConhecido && Array.isArray(anterior.dados?.errosHms)) {
+    const antigos = new Set(anterior.dados.errosHms);
+    for (const erro of novo.errosTraduzidos || []) {
+      if (!antigos.has(erro.codigo)) {
+        avisos.push({
+          titulo: "A impressora avisou um problema",
+          corpo: corpoBase + " · " + erro.descricao,
+          aba: "impressoras",
+          tag: "impressao-hms-" + (tarefaNova || dispositivo.serial),
+          evento: "impressao-hms:" + baseEvento + ":" + erro.codigo,
+          urgencia: "high",
+        });
+      }
+    }
+  }
+  return avisos;
+}
+async function notificarTelemetria(jwt, anterior, novo, dispositivo) {
+  for (const aviso of decidirAvisosTelemetria(anterior, novo, dispositivo)) {
+    await enviarPush(jwt, aviso).catch(() => {});
+  }
 }
 
 
@@ -1169,6 +1260,7 @@ async function acaoEstado(jwt, forcar) {
         const estado = print ? dados.estado : (d.online === false ? "offline" : anterior.estado || "pronta");
         if (print) {
           await notificarInicio(jwt, anterior, dados, d);
+          await notificarTelemetria(jwt, anterior, dados, d);
           await registrarErros(jwt, dados, d).catch(() => {});
           await registrarHistorico(jwt, anterior, dados, d);
         }
@@ -1218,4 +1310,4 @@ export default async function handler(req, res) {
 }
 
 // Exportados só para teste local.
-export { normalizar, formatarHms, coletarTelemetria, notificarInicio, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };
+export { normalizar, formatarHms, coletarTelemetria, notificarInicio, decidirAvisosTelemetria, normalizarTarefa, traduzirHms, aplicarRegraCor, corReferenciaDaCapa, analisarPngCapa, inferirCorDaTarefa };

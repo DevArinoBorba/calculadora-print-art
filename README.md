@@ -213,8 +213,19 @@ rolo **PETG da cor inferida**, mas continua exigindo a confirmação dele.
 Erros HMS aparecem traduzidos no card da impressora e ficam guardados no
 card **Erros da impressora** (ativo/resolvido, ocorrências, primeira/última
 vez, link para a wiki oficial). O card da impressora também mostra etapa
-atual, camada, horas impressas acumuladas, luz da câmara, cartão SD e as
-quatro ventoinhas.
+atual, camada, marcos de 25/50/75/90%, barras de temperatura do bico/mesa,
+câmara, tipo de bico, origem da impressão, firmware, estado de
+gravação/timelapse da câmera (sem transmitir vídeo), cor/faixa de
+temperatura do filamento carregado, horas impressas acumuladas, luz da
+câmara, cartão SD e as quatro ventoinhas — sempre só com campos que a
+telemetria da nuvem já entregou, sem inventar leitura local.
+
+O histórico tem busca por peça, filtro por resultado/desconto pendente,
+gráfico simples dos últimos seis meses e estatísticas de custo estimado
+pelos parâmetros atuais da calculadora (filamento + energia + depreciação
++ falha, sem embalagem), custo/tempo médios por impressão concluída e cor
+inferida mais usada em gramas. É estimativa de leitura: não lança no caixa
+e não desconta estoque.
 
 Limites honestos: é **somente leitura** (a Bambu permite terceiros lerem o
 estado; comandar/pausar continua só nos aplicativos dela). A câmera não
@@ -272,10 +283,13 @@ apertadas. O Catálogo também abre pelo cartão "Catálogo" na tela Início.
 ## Notificações push
 
 Notificações de verdade no aparelho, mesmo com o aplicativo fechado:
-**pedido novo** (ao aprovar um orçamento), **impressão iniciada,
-concluída ou falhou** (detectado na leitura da Bambu Cloud) e
-**filamento acabando** (rolo que cruza os 200 g ao aprovar). O mesmo
-evento nunca notifica duas vezes (tabela `push_eventos`).
+**pedido novo** (ao aprovar um orçamento), **impressão iniciada, na
+metade, na reta final (90%), pausada, concluída ou falhou**, **código HMS
+novo** (detectados na leitura da Bambu Cloud) e **filamento acabando**
+(rolo que cruza os 200 g ao aprovar). Marco só avisa quando uma leitura
+anterior da mesma tarefa prova que ele foi cruzado; abrir o aplicativo já
+com a peça em 80% não gera aviso retroativo de metade. O mesmo evento
+nunca notifica duas vezes (tabela `push_eventos`).
 
 Como ativar: em **Minha conta → Notificações neste aparelho**, tocar em
 **Ativar notificações** e aceitar a permissão. No iPhone precisa abrir pelo ícone
@@ -291,3 +305,30 @@ apagado automaticamente). A chave privada VAPID fica só na tabela
 `push_config` do Supabase, sem leitura direta — a função serverless lê
 pela RPC `push_config_interna` com o login do aplicativo. Ela não está
 neste repositório nem no front-end.
+
+
+## Referências externas avaliadas (20/12/2026)
+
+- `BambuTools/bambulabs_api` (MIT): API Python por IP/código de acesso na
+  rede local, com controle da impressora. Não foi incorporada: exigiria
+  processo na rede dele e abriria caminho de comando, fora do combinado.
+  Serviu como referência de campos de telemetria.
+- `coelacant1/Bambu-Lab-Cloud-API` (GPL-3.0): documentação/biblioteca da
+  nuvem e MQTT. Nenhum código foi copiado; só foram usados fatos de
+  protocolo/campos já compatíveis com a leitura atual. Proxy/servidor
+  permanente e câmera P2P ficaram fora.
+- `t0nyz0/BambuBoard` (MIT): painel/overlay local via Docker/LAN, câmera e
+  G-code por FTPS. Não foi incorporado; inspirou apenas a organização dos
+  widgets de progresso, temperaturas/ventoinhas e informações da impressora.
+- `EBTEAM3/Bambu-Progress-Notification` (MIT): progresso ao vivo com
+  servidor Linux 24/7, Firebase/APNs e aplicativo nativo. Não foi
+  incorporado; inspirou os avisos enxutos de metade/reta final/pausa no
+  Web Push que o aplicativo já tinha.
+- `Schnuecks/plateshelf` (AGPL-3.0): arquivo self-hosted de placas,
+  histórico e estatísticas. Nenhum código foi copiado; inspirou busca/
+  filtro, meses e custo médio do histórico já guardado no Supabase.
+
+Decisões futuras que precisam de aprovação explícita: leitura automática
+no servidor com o aplicativo fechado (risco de limite da conta), qualquer
+MQTT/FTPS/câmera pela rede local, servidor sempre ligado, aplicativo
+nativo/Live Activity e qualquer comando à impressora.
