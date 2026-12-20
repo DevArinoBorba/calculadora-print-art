@@ -243,6 +243,8 @@
   .pedido-acoes{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;}
   .pedido-acoes .btn-avancar{flex:1; min-width:140px; border:none; background:var(--preto); color:#fff;
     font-weight:800; border-radius:10px; padding:11px 8px; cursor:pointer; font-size:.9rem; font-family:inherit;}
+  .pedido-acoes .btn-catalogo{flex:1; min-width:160px; border:none; background:var(--vermelho); color:#fff;
+    border-radius:12px; padding:11px 14px; font-weight:800; cursor:pointer;}
   .pedido-acoes .btn-pagar{flex:1; min-width:140px; border:none; background:#1faa55; color:#fff;
     font-weight:800; border-radius:10px; padding:11px 8px; cursor:pointer; font-size:.9rem; font-family:inherit;}
   .pedido-acoes .btn-voltar{border:1.5px solid var(--borda); background:#fff; color:var(--muted);
@@ -1342,6 +1344,7 @@
       </div>
       <div id="catalogoLista"></div>
       <div class="form-estoque" id="formProduto">
+        <p class="aviso" id="catOrigemAviso" style="display:none"></p>
         <div class="campo">
           <label for="catNome">Nome do produto</label>
           <input type="text" id="catNome" placeholder="Ex.: Decoração Feliz Natal" autocomplete="off">
@@ -1366,6 +1369,15 @@
           <input type="file" id="catFotoArquivo" accept="image/*" style="display:none">
           <input type="url" id="catFoto" placeholder="Ou cole o link da imagem: https://.../foto.jpg" autocomplete="off" inputmode="url" style="margin-top:10px">
           <div class="cat-previa" id="catFotoPrevia"><img id="catFotoPreviaImg" alt="Prévia da foto do produto"></div>
+        </div>
+        <div class="campo">
+          <label class="cat-ativo-linha" for="catFotoConferida">
+            <input type="checkbox" id="catFotoConferida"> Conferi a foto: é do produto pronto, com cara da Print Art e sem AMS/No AMS, tempo ou gramas
+          </label>
+        </div>
+        <div class="campo">
+          <label for="catMakerWorld">Link do MakerWorld (opcional)</label>
+          <input type="url" id="catMakerWorld" placeholder="https://makerworld.com/..." autocomplete="off" inputmode="url">
         </div>
         <div class="campo">
           <label for="catDescricao">Descrição (opcional)</label>
@@ -3723,6 +3735,8 @@
       (falta > 0.005
         ? '<button type="button" class="btn-pagar" data-pagar-pedido="' + p.i + '">' +
           ((item.valorPago || 0) > 0 ? "Registrar pagamento" : "Registrar sinal") + '</button>' : "") +
+      ((status === "pronto" || status === "entregue") && falta <= 0.005
+        ? '<button type="button" class="btn-catalogo" data-catalogo-pedido="' + p.i + '">Adicionar ao catálogo</button>' : "") +
       (item.clienteWhats
         ? '<button type="button" class="btn-voltar" data-whats-pedido="' + p.i + '">WhatsApp</button>' : "") +
       '</div>' + (typeof htmlRoadmapPedido === "function" ? htmlRoadmapPedido(p) : "") + '</div>';
@@ -3811,6 +3825,7 @@
     var bVoltar = e.target.closest("[data-voltar-pedido]");
     var bPagar = e.target.closest("[data-pagar-pedido]");
     var bWhats = e.target.closest("[data-whats-pedido]");
+    var bCatalogo = e.target.closest("[data-catalogo-pedido]");
     if (bAvancar) {
       var itemA = hist[parseInt(bAvancar.getAttribute("data-avancar-pedido"), 10)];
       var idxA = ORDEM_PRODUCAO.indexOf(itemA.producaoStatus || "na_fila");
@@ -3825,6 +3840,11 @@
     }
     if (bPagar) {
       registrarPagamento(hist[parseInt(bPagar.getAttribute("data-pagar-pedido"), 10)], bPagar);
+      return;
+    }
+    if (bCatalogo) {
+      var itemC = hist[parseInt(bCatalogo.getAttribute("data-catalogo-pedido"), 10)];
+      if (itemC && typeof abrirCatalogoDoPedido === "function") abrirCatalogoDoPedido(itemC);
       return;
     }
     if (bWhats) {
@@ -4552,22 +4572,90 @@
   // ---------- catálogo de produtos ----------
   var produtosCatalogo = [];
   var editandoProduto = null;
+  var produtoOrigemPedido = null;
   var catalogoCarregado = false;
   function limparCatalogo(){
     produtosCatalogo = [];
     catalogoCarregado = false;
     editandoProduto = null;
+    produtoOrigemPedido = null;
     renderCatalogo();
   }
   function carregarCatalogo(){
-    if (!sb || !usuarioAtual) { renderCatalogo(); return; }
-    sb.from("catalogo_produtos").select("*")
+    if (!sb || !usuarioAtual) { renderCatalogo(); return Promise.resolve(); }
+    return sb.from("catalogo_produtos").select("*")
       .order("categoria", { ascending: true })
       .order("nome", { ascending: true })
       .then(function(res){
         if (!res.error) { produtosCatalogo = res.data || []; catalogoCarregado = true; }
         renderCatalogo();
       }).catch(function(){ renderCatalogo(); });
+  }
+  function normalizarNomeCatalogo(nome){
+    return normTxt(nome || "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function idModeloMakerWorld(link){
+    var m = String(link || "").match(/makerworld\.com\/(?:[a-z]{2}\/)?models\/(\d+)/i) ||
+      String(link || "").match(/makerworld\.com\/models\/(\d+)/i);
+    return m ? m[1] : "";
+  }
+  function produtoDuplicadoCatalogo(dados, ignorarId){
+    var nome = normalizarNomeCatalogo(dados.nome);
+    var modelo = idModeloMakerWorld(dados.linkMakerWorld);
+    var sku = normTxt(dados.sku || "").trim();
+    return produtosCatalogo.filter(function(p){
+      if (ignorarId && p.id === ignorarId) return false;
+      var extra = (typeof dadosProdutoRoadmap === "function") ? dadosProdutoRoadmap(p) : {};
+      if (dados.origemOrcamentoId && (p.origem_orcamento_id === dados.origemOrcamentoId ||
+          extra.origemOrcamentoId === dados.origemOrcamentoId)) return true;
+      if (nome && normalizarNomeCatalogo(p.nome) === nome) return true;
+      if (modelo && idModeloMakerWorld(p.link_makerworld || extra.linkMakerWorld) === modelo) return true;
+      if (sku && normTxt(p.sku || extra.sku || "").trim() === sku) return true;
+      return false;
+    })[0] || null;
+  }
+  function categoriaSugeridaPedido(item){
+    var nome = normTxt(item.nome || "");
+    if (/natal|arvore|enfeite|presepio|gengibre|panetone|ho ho/.test(nome)) return "Natal";
+    if (/chaveiro/.test(nome)) return "Chaveiros";
+    if (/suporte|organizador|porta/.test(nome)) return "Utilidades";
+    if (/bolo|topo/.test(nome)) return "Festas";
+    return "Geral";
+  }
+  function abrirCatalogoDoPedido(item){
+    if (!usuarioAtual) { mostrarLogin(true); return; }
+    var abrir = function(){
+      var duplicado = produtoDuplicadoCatalogo({
+        nome: item.nome, linkMakerWorld: item.link || "", origemOrcamentoId: item.id
+      }, null);
+      mostrarAba("catalogo");
+      if (duplicado) {
+        abrirFormProduto(duplicado);
+        avisoCatalogo("Esse item já está no catálogo como \"" + duplicado.nome +
+          "\". Abri o cadastro existente para não duplicar.");
+        return;
+      }
+      var qtd = Math.max(1, item.qtd || 1);
+      var precoUnitario = item.precoVenda ||
+        (item.kitTotal ? item.kitTotal / qtd : valorOrcamento(item) / qtd);
+      var personalizado = !!((item.roadmap && item.roadmap.personalizacao) ||
+        (item.margem != null && item.margem >= 150) ||
+        /personaliz|com nome|com o seu nome/.test(normTxt(item.nome || "")));
+      produtoOrigemPedido = { id: item.id, nome: item.nome };
+      abrirFormProduto({
+        nome: item.nome || "", preco: Math.round(precoUnitario * 100) / 100,
+        categoria: categoriaSugeridaPedido(item), foto_url: item.foto || "",
+        descricao: "", ativo: true, link_makerworld: item.link || "",
+        origem_orcamento_id: item.id,
+        tempo_min: Math.round((item.horas || 0) * 60),
+        gramas: item.gramas || "", custo_estimado: item.custo || "",
+        personalizado: personalizado, sku: "", meta_product_id: ""
+      }, true);
+      avisoCatalogo("Cadastro vindo do pedido concluído. Confira nome, preço e foto antes de salvar. " +
+        "Ao salvar no catálogo interno, ele fica marcado como pendente Meta para publicação no WhatsApp.");
+    };
+    if (catalogoCarregado) abrir();
+    else carregarCatalogo().then(abrir);
   }
   function categoriasCatalogo(){
     var vistas = {}, lista = [];
@@ -4678,8 +4766,19 @@
   $("catFotoPreviaImg").addEventListener("error", function(){
     $("catFotoPrevia").style.display = "none";
   });
-  function abrirFormProduto(p){
-    editandoProduto = p || null;
+  function abrirFormProduto(p, vindoDoPedido){
+    editandoProduto = (!vindoDoPedido && p && p.id) ? p : null;
+    if (!vindoDoPedido) produtoOrigemPedido = null;
+    var origemAviso = $("catOrigemAviso");
+    if (vindoDoPedido && produtoOrigemPedido) {
+      origemAviso.textContent = "Item do pedido concluído: " + produtoOrigemPedido.nome +
+        ". Confira a foto e salve para entrar no catálogo interno como pendente Meta.";
+      origemAviso.style.display = "block";
+    } else {
+      origemAviso.textContent = "";
+      origemAviso.style.display = "none";
+    }
+    $("catFotoConferida").checked = false;
     $("catNome").value = p ? p.nome : "";
     $("catPreco").value = p ? String(p.preco).replace(".", ",") : "";
     $("catCategoria").value = p ? (p.categoria || "") : "";
@@ -4687,7 +4786,7 @@
     $("catDescricao").value = p && p.descricao ? p.descricao : "";
     $("catAtivo").checked = p ? !!p.ativo : true;
     if (typeof preencherFormProdutoRoadmap === "function") preencherFormProdutoRoadmap(p);
-    $("salvarProduto").textContent = p ? "Salvar alterações" : "Salvar produto";
+    $("salvarProduto").textContent = editandoProduto ? "Salvar alterações" : "Salvar produto";
     $("catFotoInfo").textContent = "A foto é reduzida antes de subir, para economizar espaço.";
     avisoCatalogo("");
     previaFotoProduto();
@@ -4702,6 +4801,7 @@
   $("cancelarProduto").addEventListener("click", function(){
     $("formProduto").classList.remove("aberto");
     editandoProduto = null;
+    produtoOrigemPedido = null;
   });
   // Foto do aparelho: reduz para no máximo 1200px e JPEG ~0,78 antes de subir
   // (arquivo típico abaixo de ~250 KB; se passar de 500 KB, recomprime).
@@ -4787,6 +4887,33 @@
       avisoCatalogo("O link da foto precisa começar com http:// ou https:// — ou deixe em branco.");
       return;
     }
+    var linkMakerWorld = $("catMakerWorld").value.trim();
+    if (linkMakerWorld && !/^https?:\/\/(www\.)?makerworld\.com\//i.test(linkMakerWorld)) {
+      avisoCatalogo("Cole o link completo do MakerWorld ou deixe esse campo em branco.");
+      return;
+    }
+    if (produtoOrigemPedido && !foto) {
+      avisoCatalogo("Adicione uma foto do produto pronto antes de salvar. Sem foto, o item não entra no catálogo nem fica pronto para o Meta.");
+      return;
+    }
+    if (produtoOrigemPedido && !$("catFotoConferida").checked) {
+      avisoCatalogo("Confira a foto e marque a conferência: produto pronto, com cara da Print Art e sem AMS/No AMS, tempo ou gramas.");
+      return;
+    }
+    var duplicadoSalvar = produtoDuplicadoCatalogo({
+      nome: nome, linkMakerWorld: linkMakerWorld, sku: $("catSku").value.trim(),
+      origemOrcamentoId: produtoOrigemPedido ? produtoOrigemPedido.id : null
+    }, editandoProduto ? editandoProduto.id : null);
+    if (duplicadoSalvar) {
+      if (window.confirm("Já existe \"" + duplicadoSalvar.nome +
+          "\" no catálogo. Abrir o cadastro existente em vez de duplicar?")) {
+        produtoOrigemPedido = null;
+        abrirFormProduto(duplicadoSalvar);
+      } else {
+        avisoCatalogo("Não salvei para não duplicar. Ajuste o nome/link ou abra o item existente.");
+      }
+      return;
+    }
     var dados = {
       nome: nome,
       preco: Math.round(preco * 100) / 100,
@@ -4799,25 +4926,40 @@
     var dadosRoadmapProduto = (typeof lerFormProdutoRoadmap === "function")
       ? lerFormProdutoRoadmap() : {};
     var btn = $("salvarProduto");
+    var origemSalvar = produtoOrigemPedido;
     btn.disabled = true;
     var op = editandoProduto
-      ? sb.from("catalogo_produtos").update(dados).eq("id", editandoProduto.id)
-      : sb.from("catalogo_produtos").insert(dados);
+      ? sb.from("catalogo_produtos").update(dados).eq("id", editandoProduto.id).select("*").single()
+      : sb.from("catalogo_produtos").insert(dados).select("*").single();
     op.then(function(res){
-      btn.disabled = false;
-      if (res.error) {
-        avisoCatalogo(/duplicate|unique/i.test(res.error.message || "")
-          ? "Já existe um produto com esse nome no catálogo."
+      if (res.error || !res.data) {
+        btn.disabled = false;
+        avisoCatalogo(res.error && /duplicate|unique/i.test(res.error.message || "")
+          ? "Já existe um produto com esse nome, SKU ou link no catálogo."
           : "Não consegui salvar. Confira a internet e tente de novo.");
         return;
       }
-      $("formProduto").classList.remove("aberto");
-      var produtoEditado = editandoProduto;
-      editandoProduto = null;
+      var produtoSalvo = Object.assign({}, res.data, dados);
+      var finalizar = function(){
+        btn.disabled = false;
+        $("formProduto").classList.remove("aberto");
+        editandoProduto = null;
+        produtoOrigemPedido = null;
+        carregarCatalogo();
+        if (origemSalvar) {
+          window.alert("Produto salvo no catálogo interno e marcado como pendente Meta. " +
+            "Ele ainda não foi publicado no catálogo do WhatsApp.");
+        }
+      };
+      var depoisRoadmap = function(){
+        if (origemSalvar && typeof prepararSyncProduto === "function") {
+          prepararSyncProduto(produtoSalvo, true).then(finalizar, finalizar);
+        } else finalizar();
+      };
       if (typeof salvarProdutoRoadmap === "function") {
-        salvarProdutoRoadmap(produtoEditado, dados, dadosRoadmapProduto);
-      }
-      carregarCatalogo();
+        salvarProdutoRoadmap(produtoSalvo, dados, dadosRoadmapProduto)
+          .then(depoisRoadmap, depoisRoadmap);
+      } else depoisRoadmap();
     }).catch(function(){ btn.disabled = false; avisoCatalogo("Não consegui salvar. Confira a internet."); });
   });
   ["buscaCatalogo", "filtroCategoriaCatalogo", "filtroStatusCatalogo"].forEach(function(id){
@@ -5382,6 +5524,8 @@
       gramas: p.gramas != null ? numeroSeguro(p.gramas) : numeroSeguro(local.gramas),
       custoEstimado: p.custo_estimado != null ? numeroSeguro(p.custo_estimado) : numeroSeguro(local.custoEstimado),
       personalizado: p.personalizado != null ? !!p.personalizado : !!local.personalizado,
+      linkMakerWorld: p.link_makerworld || local.linkMakerWorld || "",
+      origemOrcamentoId: p.origem_orcamento_id || local.origemOrcamentoId || "",
       syncStatus: p.sync_status || local.syncStatus || "nao_preparado",
       syncHash: p.sync_hash || local.syncHash || "",
       syncPendencias: p.sync_pendencias || local.syncPendencias || []
@@ -5407,7 +5551,9 @@
       image_url: p.foto_url || null,
       availability: p.ativo ? "in stock" : "out of stock",
       category: p.categoria || "Geral",
-      condition: "new"
+      condition: "new",
+      link_makerworld: extra.linkMakerWorld || null,
+      origem_orcamento_id: extra.origemOrcamentoId || null
     };
   }
   function pendenciasSyncProduto(p){
@@ -5423,9 +5569,13 @@
   function htmlSyncProduto(p){
     var extra = dadosProdutoRoadmap(p);
     var pend = pendenciasSyncProduto(p);
+    var rotuloSync = extra.syncStatus === "pendente" ? "pendente Meta"
+      : extra.syncStatus.replace(/_/g, " ");
     return '<div class="roadmap-detalhe"><span class="selo-sync ' +
-      esc(extra.syncStatus) + '">' + esc(extra.syncStatus.replace(/_/g, " ")) + '</span>' +
+      esc(extra.syncStatus) + '">' + esc(rotuloSync) + '</span>' +
       (extra.sku ? " SKU " + esc(extra.sku) : "") +
+      (extra.linkMakerWorld ? '<br><a href="' + esc(extra.linkMakerWorld) +
+        '" target="_blank" rel="noopener">Modelo no MakerWorld</a>' : "") +
       (pend.length ? "<br>Pendente: " + esc(pend.join(", ")) : "<br>Pronto para conferir no Meta") +
       '</div>';
   }
@@ -5437,30 +5587,40 @@
     $("catGramas").value = extra.gramas || "";
     $("catCusto").value = extra.custoEstimado || "";
     $("catPersonalizado").checked = !!extra.personalizado;
+    $("catMakerWorld").value = extra.linkMakerWorld || (p && p.link_makerworld) || "";
   }
   function lerFormProdutoRoadmap(){
     return { sku: $("catSku").value.trim(), metaProductId: $("catMetaId").value.trim(),
       tempoMin: numeroSeguro($("catTempo").value), gramas: numeroSeguro($("catGramas").value),
       custoEstimado: numeroSeguro($("catCusto").value),
-      personalizado: $("catPersonalizado").checked };
+      personalizado: $("catPersonalizado").checked,
+      linkMakerWorld: $("catMakerWorld").value.trim(),
+      origemOrcamentoId: produtoOrigemPedido ? produtoOrigemPedido.id : "" };
   }
-  function salvarProdutoRoadmap(produtoEditado, dados, extra){
-    // Produto novo ainda não tem id nesta tela; o preparo de sincronização
-    // passa a valer depois que ele aparece recarregado no catálogo.
-    var id = produtoEditado && produtoEditado.id;
-    if (!id) return;
+  function salvarProdutoRoadmap(produtoSalvo, dados, extra){
+    var id = produtoSalvo && produtoSalvo.id;
+    if (!id) return Promise.resolve();
     roadmapLocal.produtos[id] = Object.assign({}, roadmapLocal.produtos[id] || {}, extra);
     salvarRoadmapLocal();
-    if (sb && usuarioAtual) {
-      sb.from("catalogo_produtos").update({
-        sku: extra.sku || null, meta_product_id: extra.metaProductId || null,
-        tempo_min: extra.tempoMin || null, gramas: extra.gramas || null,
-        custo_estimado: extra.custoEstimado || null,
-        personalizado: !!extra.personalizado
-      }).eq("id", id).then(function(){}, function(){});
-    }
+    Object.assign(produtoSalvo, {
+      sku: extra.sku || null, meta_product_id: extra.metaProductId || null,
+      tempo_min: extra.tempoMin || null, gramas: extra.gramas || null,
+      custo_estimado: extra.custoEstimado || null,
+      personalizado: !!extra.personalizado,
+      link_makerworld: extra.linkMakerWorld || null,
+      origem_orcamento_id: extra.origemOrcamentoId || produtoSalvo.origem_orcamento_id || null
+    });
+    if (!sb || !usuarioAtual) return Promise.resolve();
+    return sb.from("catalogo_produtos").update({
+      sku: extra.sku || null, meta_product_id: extra.metaProductId || null,
+      tempo_min: extra.tempoMin || null, gramas: extra.gramas || null,
+      custo_estimado: extra.custoEstimado || null,
+      personalizado: !!extra.personalizado,
+      link_makerworld: extra.linkMakerWorld || null,
+      origem_orcamento_id: extra.origemOrcamentoId || produtoSalvo.origem_orcamento_id || null
+    }).eq("id", id).then(function(){}, function(){});
   }
-  function prepararSyncProduto(p){
+  function prepararSyncProduto(p, silencioso){
     var payload = payloadMetaProduto(p);
     var pend = pendenciasSyncProduto(p);
     var hash = hashTexto(JSON.stringify(payload));
@@ -5471,21 +5631,28 @@
       status: status, hash_conteudo: hash, payload: payload, pendencias: pend,
       preparado_em: new Date().toISOString() });
     salvarRoadmapLocal();
+    p.sync_status = status; p.sync_hash = hash; p.sync_pendencias = pend;
+    var gravar = Promise.resolve();
     if (sb && usuarioAtual) {
-      sb.from("catalogo_produtos").update({ sync_status: status, sync_hash: hash,
-        sync_preparado_em: new Date().toISOString(), sync_pendencias: pend })
-        .eq("id", p.id).then(function(){}, function(){});
-      sb.from("catalogo_sincronizacao").upsert({ produto_id: p.id,
-        canal: "meta_whatsapp", status: status, hash_conteudo: hash,
-        payload: payload, pendencias: pend,
-        preparado_em: new Date().toISOString() }, { onConflict: "produto_id,canal" })
-        .then(function(){}, function(){});
+      gravar = Promise.all([
+        sb.from("catalogo_produtos").update({ sync_status: status, sync_hash: hash,
+          sync_preparado_em: new Date().toISOString(), sync_pendencias: pend })
+          .eq("id", p.id).then(function(){}, function(){}),
+        sb.from("catalogo_sincronizacao").upsert({ produto_id: p.id,
+          canal: "meta_whatsapp", status: status, hash_conteudo: hash,
+          payload: payload, pendencias: pend,
+          preparado_em: new Date().toISOString() }, { onConflict: "produto_id,canal" })
+          .then(function(){}, function(){})
+      ]);
     }
     renderCatalogo();
-    window.alert(pend.length
-      ? "Sincronização preparada com pendências: " + pend.join(", ") +
-        ". Nada foi alterado no Meta."
-      : "Produto preparado para sincronizar. Nada foi alterado no Meta; confira e aprove a publicação de manhã.");
+    if (!silencioso) {
+      window.alert(pend.length
+        ? "Sincronização preparada com pendências: " + pend.join(", ") +
+          ". Nada foi alterado no Meta."
+        : "Produto preparado para sincronizar. Nada foi alterado no Meta; confira e aprove a publicação.");
+    }
+    return gravar;
   }
   function exportarProduto(p){
     var payload = payloadMetaProduto(p);

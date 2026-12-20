@@ -439,3 +439,33 @@ Publicado no GitHub e migrado no Supabase em 20/12/2026. Falta conferir
 na tela do senhor, aba por aba, antes de considerar as etapas validadas
 no uso real. Nenhum preço, catálogo
 Meta, estoque ou impressão é alterado por este código sem confirmação.
+
+## Pedido concluído vira item do catálogo (20/12/2026)
+
+Fluxo aprovado pelo senhor: orçamento de item específico → pagamento/pedido
+concluído → impressão concluída → item pode entrar no catálogo reaproveitando
+os dados já lançados.
+
+- Na aba **Pedidos**, o botão **Adicionar ao catálogo** aparece somente em
+  pedido **pronto** ou **entregue** e **pago** (sem saldo faltando), para não
+  poluir a fila de produção.
+- Ao clicar, abre o cadastro do catálogo interno pré-preenchido com nome,
+  preço unitário do orçamento/pedido, categoria sugerida, foto do orçamento
+  para conferir/trocar, link do MakerWorld, tempo, gramas, custo estimado e
+  personalizado quando dá para inferir.
+- Nesse fluxo, salvar exige foto e a marcação de conferência: foto do produto
+  pronto, com cara da Print Art e sem AMS/No AMS, tempo ou gramas. Nenhuma
+  foto é inventada.
+- Antes de salvar, o aplicativo verifica duplicidade por nome normalizado,
+  modelo do MakerWorld, SKU e pedido de origem. Se já existir, abre o item
+  existente em vez de duplicar.
+- Ao confirmar, o item entra no **catálogo interno** e é marcado como
+  **pendente Meta**, com payload/hash/pendências na sincronização preparada.
+  O aplicativo **não publica sozinho** no catálogo Meta/WhatsApp; a publicação
+  no Meta continua sendo feita depois, com conferência da foto/arte e dos
+  dados, para cumprir a regra de cadastrar nos dois catálogos.
+- Migração aditiva/idempotente:
+  `supabase/migrations/20261220_pedido_para_catalogo.sql` adiciona
+  `link_makerworld` e `origem_orcamento_id` em `catalogo_produtos`, mantendo
+  a RLS existente. Não apaga dados, não altera preços, não desconta estoque
+  e não comanda a impressora.
