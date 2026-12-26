@@ -767,6 +767,8 @@
       <button type="button" data-aba="impressoras"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4h15v16.5"/><path d="M4.5 9.5h5.2M14.3 9.5h5.2"/><rect x="9.7" y="7.3" width="4.6" height="4.4" rx="1"/><path d="M10.9 11.7h2.2L12 13.9z"/><path d="M12 14.7v1"/><path d="M8.4 20.5l.8-3.7h5.6l.8 3.7"/><path d="M8.85 18.4h6.3"/><path d="M2.8 20.5h18.4"/></svg></span>Impressoras<span class="selo" id="seloImpressorasSide" style="display:none"></span></button>
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
+      <button type="button" data-aba="integracoes"><span class="ico">🔗</span>Integrações</button>
+      <button type="button" data-aba="integracoes"><span class="ico">🔗</span>Integrações</button>
       <button type="button" class="btn-atualizar-dados" style="width:auto;height:auto;border-radius:10px;border-color:rgba(255,255,255,.18);font-size:.95rem;padding:10px 12px;gap:8px;justify-content:flex-start"><span class="ico-atualizar" aria-hidden="true">↻</span>Atualizar dados</button>
     </nav>
     <div class="rodape-usuario">
@@ -1508,6 +1510,14 @@
       <button class="btn btn-vermelho conta-sair" id="sairConta" type="button">Sair da conta</button>
     </div>
   </div>
+
+  <section class="painel" id="painel-integracoes">
+    <div class="roadmap-grade" id="integracoesGrade">
+      <div class="roadmap-card"><div class="roadmap-titulo">Mercado Livre</div><div class="roadmap-detalhe">PRINTARTOFICIAL · aguardando criação da aplicação de desenvolvedor.</div></div>
+      <div class="roadmap-card"><div class="roadmap-titulo">Shopee</div><div class="roadmap-detalhe">PrintArt oficial · aguardando conversão para CNPJ e primeira venda.</div></div>
+    </div>
+    <p class="roadmap-nota">Quando conectado, pedido novo entra sozinho na fila e no caixa, e anúncio sai do catálogo interno com conferência antes de publicar.</p>
+  </section>
 
 </div>
   </div>
@@ -3101,8 +3111,8 @@
   // ---------- navegação por abas ----------
   var NOMES_ABAS = { inicio:"Início", calcular:"Calculadora",
     orcamentos:"Orçamentos", pedidos:"Pedidos", catalogo:"Catálogo",
-    impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa" };
-  var ABAS_MAIS = ["catalogo", "impressoras", "estoque", "caixa"];
+    impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa", integracoes:"Integrações" };
+  var ABAS_MAIS = ["catalogo", "impressoras", "estoque", "caixa", "integracoes"];
   function mostrarAba(aba){
     document.querySelectorAll(".painel").forEach(function(p){
       p.classList.toggle("ativo", p.id === "painel-" + aba);
@@ -3147,6 +3157,7 @@
     if (typeof carregarCatalogo === "function") carregarCatalogo();
     if (typeof carregarImpressoras === "function") carregarImpressoras(false);
     if (typeof carregarRoadmap === "function") carregarRoadmap();
+    if (typeof carregarIntegracoes === "function") carregarIntegracoes();
     setTimeout(function(){
       document.querySelectorAll(".btn-atualizar-dados").forEach(function(b){
         b.classList.remove("girando");
@@ -3171,6 +3182,30 @@
   setInterval(function(){
     if (document.visibilityState === "visible" && !editandoCampo()) atualizarDados(false);
   }, 30000);
+
+  // ---------- integrações Mercado Livre + Shopee (etapa 1) ----------
+  var ROTULOS_CANAL = { mercado_livre: "Mercado Livre", shopee: "Shopee" };
+  var ROTULOS_STATUS = { aguardando: "Aguardando", em_analise: "Em análise",
+    conectado: "Conectado", erro: "Erro", desconectado: "Desconectado" };
+  function carregarIntegracoes(){
+    if (!sb || !usuarioAtual) return;
+    sb.from("integracoes_canais").select("*").order("canal").then(function(res){
+      if (res.error || !res.data || !res.data.length) return; // antes da migração, mantém o texto fixo
+      var grade = $("integracoesGrade"); if (!grade) return;
+      grade.innerHTML = res.data.map(function(c){
+        var passo = (c.dados && c.dados.proximo_passo) || "";
+        var sinc = c.ultima_sincronizacao_em
+          ? "Última sincronização: " + new Date(c.ultima_sincronizacao_em).toLocaleString("pt-BR") : "Ainda não sincronizou.";
+        return '<div class="roadmap-card"><div class="roadmap-titulo">' +
+          (ROTULOS_CANAL[c.canal] || c.canal) + ' <span class="selo-sync ' +
+          (c.status === "conectado" ? "sincronizado" : "pendente") + '">' +
+          (ROTULOS_STATUS[c.status] || c.status) + '</span></div>' +
+          '<div class="roadmap-detalhe">' + (c.conta_externa_nome || "") +
+          (passo ? " · " + passo : "") + "<br>" + sinc +
+          (c.ultimo_erro ? "<br>Erro: " + c.ultimo_erro : "") + "</div></div>";
+      }).join("");
+    }).catch(function(){});
+  }
   document.querySelectorAll("[data-aba]").forEach(function(b){
     b.addEventListener("click", function(){ mostrarAba(b.getAttribute("data-aba")); });
   });
