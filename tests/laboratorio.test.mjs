@@ -186,3 +186,32 @@ test("acabamento pontinhos/linhas entra no STL e no custo", () => {
   assert.equal(api.labTexturaAltura("lisa", 1, 10), 0);
   assert.ok(api.labTexturaAltura("linhas", 0, 1.1) > 0);
 });
+
+test("catálogo de modelos prontos dos arquivos do senhor com prévia real", () => {
+  assert.match(html, /Modelos prontos dos meus arquivos/);
+  assert.match(html, /Gerador de faixa própria \(opção\)/);
+  const m = html.match(/var LAB_MODELOS = (\[.*?\]);\n  var labModeloSel/s);
+  assert.ok(m, "LAB_MODELOS presente");
+  const modelos = JSON.parse(m[1]);
+  assert.equal(modelos.length, 30);
+  const nomes = modelos.map((x) => x.nome);
+  for (const esperado of ["Corinthians", "Flamengo", "Palmeiras", "São Paulo", "Grêmio",
+    "Seleção Brasileira", "Argentina", "França", "Monster", "Suporte Stanley Oakley",
+    "Real Madrid (peças separadas)", "Porta-copo Corinthians Stanley 473 ml"])
+    assert.ok(nomes.includes(esperado), esperado);
+  assert.equal(modelos.filter((x) => x.grupo === "Times").length, 21);
+  assert.equal(modelos.filter((x) => x.grupo === "Seleções").length, 5);
+  assert.equal(modelos.filter((x) => x.grupo === "Extras").length, 4);
+  for (const modelo of modelos) {
+    assert.ok(modelo.img.startsWith("data:image/jpeg;base64,"), modelo.nome);
+    assert.ok(modelo.arquivo.startsWith("STL/"), modelo.nome);
+    assert.ok(modelo.medidas.length > 5, modelo.nome);
+  }
+  // personalização sobre o modelo e salvamento no teste
+  assert.match(html, /labSelecionarModelo/);
+  assert.match(html, /labModeloNome/);
+  assert.match(html, /parametros\.modeloPronto/);
+  assert.match(html, /Modelo pronto: /);
+  // sem chaveiro no catálogo
+  assert.ok(!modelos.some((x) => /chaveiro/i.test(x.nome + x.arquivo)));
+});

@@ -76,3 +76,39 @@ logo grande precisa ser reenviada ao reabrir.
 `node --test tests/*.test.mjs` — inclui `tests/laboratorio.test.mjs`:
 padrões e medidas, perfil cônico/bojudo, STL válido sem NaN cabendo na
 A1 mini, custo/markup, salvamento de testes e leitura de medidas 3MF.
+
+## Modelos prontos dos arquivos do senhor (28/12/2026 à noite)
+
+Ele reprovou o modelo de copo gerado e mandou usar como base os
+modelos prontos dos 3MF da pasta STL (todos). A aba abre agora com
+**"Modelos prontos dos meus arquivos"** como caminho principal; o
+gerador de faixa própria ficou como opção logo abaixo, sem apagar o
+que funcionava.
+
+- Catálogo com **30 modelos**, todos com prévia real extraída das
+  placas do próprio 3MF (corpo + escudo/aplique, imagem otimizada
+  embutida, ~434 KB no total): 21 de Times (20 do Brasileirão +
+  Palestra Itália), 5 de Seleções (Brasileira, Brasil OK, Brasil
+  versão 2, Argentina, França) e 4 Extras (Monster, Suporte Stanley
+  Oakley, Real Madrid peças separadas, Porta-copo Corinthians
+  Stanley 473 ml). Chaveiros fora, por decisão dele.
+- Filtro Todos/Times/Seleções/Extras, grade com nome, medidas e
+  prévia. Medidas: times/Monster/seleções na base 500 ml (aro
+  Ø 99,4, altura 123,5); suporte Oakley Ø 101–110, altura 134,8;
+  Real Madrid corpo 123,5, aro Ø 99,4; Corinthians 473 corpo
+  ~146×130×136,5, aros Ø 101,4.
+- Ao tocar num modelo: prévia grande, nome do cliente sobreposto
+  (tamanho e posição esquerda/direita e cima/baixo), cor do
+  copo/peças e cor da letra, refletindo na hora. É prévia de
+  personalização: a impressão sai do 3MF original na pasta STL do
+  Drive (caminho mostrado na tela), com as cores dos filamentos de
+  cada placa; o Corinthians 473 tem versão redimensionada para o
+  Stanley 550 dele (XY 97,2%, arquivo local de 62 MB, não subir sem
+  ele mandar).
+- **Salvar teste** guarda modelo escolhido + personalização +
+  observação em `laboratorio_testes` (parâmetros `modeloPronto`);
+  reabrir o teste restaura modelo e personalização; resultado
+  físico pendente/aprovado/reprovado como antes.
+- Uso interno no aplicativo dele, conforme o direito de comércio
+  que ele afirmou ter; nenhum 3MF é embutido nem redistribuído pelo
+  site, só thumbnails das placas.
