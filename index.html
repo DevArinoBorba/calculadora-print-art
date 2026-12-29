@@ -750,6 +750,28 @@
   .selo-sync.preparado,.selo-sync.sincronizado{background:#e7f7ee;color:#137a3f}
   .selo-sync.pendente,.selo-sync.erro{background:#fdeef1;color:var(--vermelho-escuro)}
   @media(min-width:760px){.roadmap-grade{grid-template-columns:1fr 1fr}.roadmap-form{grid-template-columns:1fr 1fr}.roadmap-form .full{grid-column:1/-1}}
+  /* ---------- laboratório ---------- */
+  .lab-grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:900px){.lab-grid{grid-template-columns:1fr 1fr}.lab-grid .lab-larga{grid-column:1/-1}}
+  .lab-grid .card{margin:0}
+  .lab-campo{margin-bottom:10px}
+  .lab-campo label{display:block;font-size:.84rem;font-weight:700;margin-bottom:5px}
+  .lab-campo select,.lab-campo textarea{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:12px;font-size:1rem;font-family:inherit;background:#fff;color:var(--texto)}
+  .lab-campo input[type="color"]{width:100%;height:46px;border:1.5px solid var(--borda);border-radius:12px;background:#fff;padding:3px}
+  .lab-nota{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:8px}
+  .lab-alerta{background:#fff7e6;border:1px solid #f0d48a;border-radius:12px;padding:11px 13px;font-size:.86rem;line-height:1.5;margin-top:12px}
+  #labPrevia{width:100%;height:auto;display:block}
+  #labLogoPrevia{max-height:70px;display:none;margin-top:8px;border:1px dashed var(--borda);border-radius:10px;padding:4px}
+  .lab-precos{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;margin-top:6px}
+  @media(min-width:640px){.lab-precos{grid-template-columns:repeat(4,1fr)}}
+  .lab-precos div{background:var(--cinza);border:1.5px solid var(--borda);border-radius:12px;padding:11px 6px}
+  .lab-precos b{display:block;font-size:1.18rem;font-variant-numeric:tabular-nums}
+  .lab-precos small{color:var(--muted);font-size:.74rem}
+  .lab-teste{border:1.5px solid var(--borda);border-radius:14px;padding:13px;margin-top:10px;background:#fff}
+  .lab-teste .nome{font-weight:800;line-height:1.35}
+  .lab-teste .detalhe{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+  .lab-teste select{padding:9px;border:1.5px solid var(--borda);border-radius:10px;font-family:inherit;font-weight:700;background:#fff;color:var(--texto)}
+  .lab-instrucoes{margin:6px 0;padding-left:20px;font-size:.9rem;line-height:1.6}
 </style>
 </head>
 <body>
@@ -768,7 +790,7 @@
   <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
       <button type="button" data-aba="integracoes"><span class="ico">🔗</span>Integrações</button>
-      <button type="button" data-aba="integracoes"><span class="ico">🔗</span>Integrações</button>
+      <button type="button" data-aba="laboratorio"><span class="ico">🧪</span>Laboratório</button>
       <button type="button" class="btn-atualizar-dados" style="width:auto;height:auto;border-radius:10px;border-color:rgba(255,255,255,.18);font-size:.95rem;padding:10px 12px;gap:8px;justify-content:flex-start"><span class="ico-atualizar" aria-hidden="true">↻</span>Atualizar dados</button>
     </nav>
     <div class="rodape-usuario">
@@ -1519,6 +1541,122 @@
     <p class="roadmap-nota">Quando conectado, pedido novo entra sozinho na fila e no caixa, e anúncio sai do catálogo interno com conferência antes de publicar.</p>
   </section>
 
+  <section class="painel" id="painel-laboratorio">
+    <div class="lab-grid">
+      <div class="card">
+        <h2>🧪 Laboratório — copo personalizado</h2>
+        <p class="lab-nota">Gerador 100% personalizado: nome, logo e cores do cliente na frente, sem chaveiro. Os testes ficam salvos aqui no aplicativo para imprimir e conferir o encaixe depois.</p>
+        <div class="lab-campo">
+          <label for="labNome">Nome / texto no copo</label>
+          <input type="text" id="labNome" value="ARINO" maxlength="24">
+        </div>
+        <div class="lab-campo">
+          <label for="labModo">O que vai em relevo</label>
+          <select id="labModo">
+            <option value="nome">Só o nome</option>
+            <option value="logo">Só a logo/imagem</option>
+            <option value="ambos">Logo em cima + nome embaixo</option>
+          </select>
+        </div>
+        <div class="lab-campo">
+          <label for="labLogo">Logo / imagem (PNG, JPG ou SVG)</label>
+          <input type="file" id="labLogo" accept="image/png,image/jpeg,image/svg+xml">
+          <img id="labLogoPrevia" alt="Prévia da logo enviada">
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labCorBase">Cor da faixa</label><input type="color" id="labCorBase" value="#161616"></div>
+          <div class="lab-campo"><label for="labCorLetra">Cor da letra/logo</label><input type="color" id="labCorLetra" value="#ffffff"></div>
+        </div>
+        <div class="lab-campo">
+          <label for="labPreset">Padrão de tamanho (medidas reais)</label>
+          <select id="labPreset">
+            <option value="stanley550">Stanley 550 ml do senhor (paquímetro)</option>
+            <option value="stanley450">Stanley 450 ml gordinho do senhor (paquímetro)</option>
+            <option value="porta500" selected>Porta-lata 500 ml — times/Monster (medido nos arquivos)</option>
+            <option value="suporteStanley">Suporte Stanley com compartimento (medido)</option>
+            <option value="alu300">Copo alumínio 300 ml (medidas do anúncio)</option>
+            <option value="alu500">Copo alumínio 500 ml (boca/altura do anúncio)</option>
+            <option value="custom">Personalizado (digitar abaixo)</option>
+          </select>
+          <p class="lab-nota" id="labPresetNota"></p>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labBoca">Boca Ø (mm)</label><input type="number" id="labBoca" step="0.1" value="99.4"></div>
+          <div class="lab-campo"><label for="labBase">Base Ø (mm)</label><input type="number" id="labBase" step="0.1" value="99.4"></div>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labAlturaCorpo">Altura do corpo (mm)</label><input type="number" id="labAlturaCorpo" step="0.1" value="123.5"></div>
+          <div class="lab-campo"><label for="labBaseMetalica">Base metálica, altura (mm)</label><input type="number" id="labBaseMetalica" step="0.1" value="0"></div>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labDInter">Ø intermediário (mm)</label><input type="number" id="labDInter" step="0.1" value="99.4"></div>
+          <div class="lab-campo"><label for="labYInter">…medido a (mm da base)</label><input type="number" id="labYInter" step="0.1" value="61.8"></div>
+        </div>
+        <div class="lab-campo">
+          <label for="labRef3mf">Importar medidas de um 3MF de referência (só medidas, sem copiar a peça)</label>
+          <input type="file" id="labRef3mf" accept=".3mf">
+          <p class="lab-nota" id="labStatus3mf">Opcional: lê só a caixa de medidas do 3MF e preenche boca/altura. Geometria e arte de terceiro não entram no gerador.</p>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labFaixaY">Posição da faixa (mm acima da base metálica)</label><input type="number" id="labFaixaY" step="1" value="25"></div>
+          <div class="lab-campo"><label for="labFaixaH">Altura da faixa (mm)</label><input type="number" id="labFaixaH" step="1" value="60"></div>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labEspessura">Espessura da parede (mm)</label><input type="number" id="labEspessura" step="0.2" value="2.4"></div>
+          <div class="lab-campo"><label for="labFolga">Folga por lado (mm)</label><input type="number" id="labFolga" step="0.1" value="0.5"></div>
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labRelevo">Altura do relevo (mm)</label><input type="number" id="labRelevo" step="0.2" value="1.2"></div>
+          <div class="lab-campo"><label for="labAbertura">Abertura atrás (graus)</label><input type="number" id="labAbertura" step="5" value="60"></div>
+        </div>
+        <p class="lab-nota">A faixa é aberta atrás (em “C”) para encaixar de lado no copo: anel fechado não desce pela boca.</p>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Prévia</h2>
+          <canvas id="labPrevia" width="760" height="620"></canvas>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2>Custo e preço sugerido da faixa (estimativa até fatiar)</h2>
+          <div class="lab-precos">
+            <div><b id="labGramas">–</b><small>PETG estimado</small></div>
+            <div><b id="labTempo">–</b><small>tempo estimado</small></div>
+            <div><b id="labCusto">–</b><small>custo c/ embalagem</small></div>
+            <div><b id="labPreco">–</b><small>preço personalizado (+150%)</small></div>
+          </div>
+          <p class="lab-nota">Parâmetros do senhor: filamento R$ 100/kg · energia R$ 1,00/kWh · 120 W · impressora R$ 2.000/4.000 h · falha 8% · embalagem R$ 2. Confirmar gramas e tempo no Bambu Studio.</p>
+          <button class="btn btn-vermelho" id="labBaixarTudo" type="button">Baixar STL — faixa + relevo juntos (1 cor)</button>
+          <button class="btn btn-preto" id="labBaixarFaixa" type="button" style="margin-top:10px">Baixar STL — só a faixa (cor da base)</button>
+          <button class="btn btn-preto" id="labBaixarRelevo" type="button" style="margin-top:10px">Baixar STL — só o relevo (cor da letra, para colar)</button>
+          <div class="lab-alerta"><b>Limitações honestas:</b> o relevo é grade de bloquinhos da fonte/imagem — legível, mas pixelado de perto (letra lisa vetorial é o próximo passo). Logo vira relevo por limiar claro/escuro: logo simples funciona, foto detalhada perde. O encaixe depende do teste físico no copo real; se ficar apertado ou frouxo, ajuste a “Folga por lado” e gere de novo.</div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2>Como imprimir na JUDITI (A1 mini, sem AMS)</h2>
+          <ul class="lab-instrucoes">
+            <li><b>Uma cor só:</b> baixe o STL junto e imprima a faixa em pé, abertura para trás. Parede vertical: sem suporte; borda (brim) de 5 mm ajuda a não descolar.</li>
+            <li><b>Duas cores sem AMS:</b> imprima a faixa na cor da base e o relevo separado na cor da letra; cole o relevo na frente da faixa com cola instantânea, alinhando pelo centro.</li>
+            <li>PETG, camada 0,2 mm, 3 paredes, preenchimento 15%. A faixa cabe na mesa de 180 × 180 mm.</li>
+            <li>Encaixe de lado pela abertura em “C”, sem forçar: se precisar forçar, aumente a folga e reimprima.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card lab-larga">
+        <h2>Salvar teste</h2>
+        <p class="lab-nota">Salve o teste com as medidas e a personalização atuais. Depois de imprimir, volte aqui e marque se o teste físico foi aprovado ou reprovado.</p>
+        <div class="row">
+          <div class="lab-campo"><label for="labTesteNome">Nome do teste</label><input type="text" id="labTesteNome" maxlength="80" placeholder="Ex.: Stanley 550 — faixa preta ARINO"></div>
+          <div class="lab-campo"><label for="labTesteObs">Observação (opcional)</label><input type="text" id="labTesteObs" maxlength="200" placeholder="Ex.: conferir folga na mão"></div>
+        </div>
+        <button class="btn btn-vermelho" id="labSalvarTeste" type="button">Salvar teste no aplicativo</button>
+        <p class="aviso" id="labTesteAviso"></p>
+        <div id="labTestesLista"><p class="lab-nota">Carregando testes salvos…</p></div>
+      </div>
+    </div>
+  </section>
+
+
 </div>
   </div>
 </div>
@@ -1538,6 +1676,8 @@
       <button type="button" data-aba="impressoras"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4h15v16.5"/><path d="M4.5 9.5h5.2M14.3 9.5h5.2"/><rect x="9.7" y="7.3" width="4.6" height="4.4" rx="1"/><path d="M10.9 11.7h2.2L12 13.9z"/><path d="M12 14.7v1"/><path d="M8.4 20.5l.8-3.7h5.6l.8 3.7"/><path d="M8.85 18.4h6.3"/><path d="M2.8 20.5h18.4"/></svg></span>Impressoras</button>
       <button type="button" data-aba="estoque"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.7" stroke-dasharray="2.7 2.1"/><circle cx="12" cy="12" r="2.6"/><path d="M18.6 17.4c1.5.8 2.3 2 2.5 3.6"/></svg></span>Estoque</button>
       <button type="button" data-aba="caixa"><span class="ico">💰</span>Caixa</button>
+      <button type="button" data-aba="integracoes"><span class="ico">🔗</span>Integrações</button>
+      <button type="button" data-aba="laboratorio"><span class="ico">🧪</span>Laboratório</button>
     </div>
   </div>
 </div>
@@ -3111,8 +3251,8 @@
   // ---------- navegação por abas ----------
   var NOMES_ABAS = { inicio:"Início", calcular:"Calculadora",
     orcamentos:"Orçamentos", pedidos:"Pedidos", catalogo:"Catálogo",
-    impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa", integracoes:"Integrações" };
-  var ABAS_MAIS = ["catalogo", "impressoras", "estoque", "caixa", "integracoes"];
+    impressoras:"Impressoras", estoque:"Filamentos cadastrados", caixa:"Controle de caixa", integracoes:"Integrações", laboratorio:"Laboratório" };
+  var ABAS_MAIS = ["catalogo", "impressoras", "estoque", "caixa", "integracoes", "laboratorio"];
   function mostrarAba(aba){
     document.querySelectorAll(".painel").forEach(function(p){
       p.classList.toggle("ativo", p.id === "painel-" + aba);
@@ -3158,6 +3298,7 @@
     if (typeof carregarImpressoras === "function") carregarImpressoras(false);
     if (typeof carregarRoadmap === "function") carregarRoadmap();
     if (typeof carregarIntegracoes === "function") carregarIntegracoes();
+    if (typeof carregarTestesLab === "function") carregarTestesLab();
     setTimeout(function(){
       document.querySelectorAll(".btn-atualizar-dados").forEach(function(b){
         b.classList.remove("girando");
@@ -3232,6 +3373,537 @@
   $("maisOverlay").addEventListener("click", function(e){
     if (e.target === $("maisOverlay")) $("maisOverlay").classList.remove("aberto");
   });
+
+  // ---------- laboratório: gerador do copo personalizado ----------
+  //LAB-CORE-BEGIN
+  // Geometria paramétrica própria da Print Art (sem código de terceiro).
+  // y = altura acima do início da base metálica. Diâmetro em dois trechos
+  // ancorados nas medidas: base -> intermediário -> boca. Aceita perfil
+  // cônico (Stanley 550) e bojudo/gordinho (Stanley 450: boca 80, meio 88,
+  // base 63,4) sem quebrar.
+  var LAB_PRESETS = {
+    stanley550: { rotulo: "Stanley 550 ml do senhor (paquímetro)",
+      nota: "Medido no copo do senhor: boca Ø 90,6 · centro ~Ø 89 (fita) · base Ø 69,1 · corpo 148,1 + base metálica 18,8 = altura total 166,9 mm.",
+      boca: 90.6, base: 69.1, alturaCorpo: 148.1, baseMetalica: 18.8, dInter: 89, yInter: 74, faixaY: 34, faixaH: 46 },
+    stanley450: { rotulo: "Stanley 450 ml gordinho do senhor (paquímetro)",
+      nota: "Medido no copo do senhor: boca Ø 80 · parte mais gordinha Ø 88 · base Ø 63,4 mm no paquímetro. Altura ~118 mm pela fita (aproximada).",
+      boca: 80, base: 63.4, alturaCorpo: 118, baseMetalica: 0, dInter: 88, yInter: 59, faixaY: 25, faixaH: 50 },
+    porta500: { rotulo: "Porta-lata 500 ml — times/Monster (medido nos arquivos)",
+      nota: "Medido nos 3MF em 28/12/2026: aro/boca Ø 99,4 mm, altura total 123,5 mm. Tratado como cilindro; o corpo real varia com texto/alça, então o encaixe pede teste físico.",
+      boca: 99.4, base: 99.4, alturaCorpo: 123.5, baseMetalica: 0, dInter: 99.4, yInter: 61.8, faixaY: 25, faixaH: 60 },
+    suporteStanley: { rotulo: "Suporte Stanley com compartimento (medido)",
+      nota: "Medido no arquivo: peças Ø 101–110 mm, altura 134,8 mm. Boca/base/intermediário tirados dessa faixa de medidas.",
+      boca: 110, base: 101, alturaCorpo: 134.8, baseMetalica: 0, dInter: 105.5, yInter: 67.4, faixaY: 30, faixaH: 55 },
+    alu300: { rotulo: "Copo alumínio 300 ml (medidas do anúncio)",
+      nota: "Medidas do anúncio enviado pelo senhor: borda Ø 90 · abaixo da borda Ø 86 · fundo Ø 60 · altura 110 mm. A faixa nasce abaixo da borda, por isso a boca do padrão é 86.",
+      boca: 86, base: 60, alturaCorpo: 110, baseMetalica: 0, dInter: 73, yInter: 55, faixaY: 20, faixaH: 50 },
+    alu500: { rotulo: "Copo alumínio 500 ml (boca/altura do anúncio)",
+      nota: "Anúncio informa boca Ø 90 mm e altura 120 mm; a base não é informada. O padrão usa cilindro Ø 90 — confira a base com o paquímetro antes da peça final.",
+      boca: 90, base: 90, alturaCorpo: 120, baseMetalica: 0, dInter: 90, yInter: 60, faixaY: 25, faixaH: 55 }
+  };
+  function labCupDiameterAt(y, p) {
+    var pts = [[0, p.base], [p.yInter, p.dInter], [p.alturaCorpo, p.boca]];
+    if (y <= 0) return p.base;
+    for (var i = 1; i < pts.length; i++) {
+      if (y <= pts[i][0]) {
+        var y0 = pts[i - 1][0], d0 = pts[i - 1][1], y1 = pts[i][0], d1 = pts[i][1];
+        return d0 + (d1 - d0) * (y - y0) / Math.max(1e-6, y1 - y0);
+      }
+    }
+    return p.boca;
+  }
+  function labQuad(tris, a, b, c, d) { tris.push([a, b, c], [a, c, d]); }
+  // Faixa aberta atrás (em C), seguindo o perfil base->meio->boca.
+  function labBuildBandTriangles(p) {
+    var tris = [], seg = 160;
+    var gap = (p.abertura * Math.PI / 180) / 2;
+    var start = Math.PI + gap, end = Math.PI + 2 * Math.PI - gap;
+    var yB = p.faixaY, yT = p.faixaY + p.faixaH;
+    var pt = function(r, ang, y) { return [r * Math.cos(ang), r * Math.sin(ang), y]; };
+    var rIn = function(y) { return labCupDiameterAt(y, p) / 2 + p.folga; };
+    var rOut = function(y) { return rIn(y) + p.espessura; };
+    // anéis ao longo da faixa para acompanhar perfil bojudo (meio maior)
+    var aneis = 12, ys = [];
+    for (var k = 0; k <= aneis; k++) ys.push(yB + (yT - yB) * k / aneis);
+    for (var i = 0; i < seg; i++) {
+      var t0 = start + (end - start) * i / seg, t1 = start + (end - start) * (i + 1) / seg;
+      for (var j = 0; j < aneis; j++) {
+        var ya = ys[j], yb = ys[j + 1];
+        labQuad(tris, pt(rOut(ya), t0, ya), pt(rOut(ya), t1, ya), pt(rOut(yb), t1, yb), pt(rOut(yb), t0, yb));
+        labQuad(tris, pt(rIn(ya), t1, ya), pt(rIn(ya), t0, ya), pt(rIn(yb), t0, yb), pt(rIn(yb), t1, yb));
+      }
+      labQuad(tris, pt(rIn(yT), t1, yT), pt(rIn(yT), t0, yT), pt(rOut(yT), t0, yT), pt(rOut(yT), t1, yT));
+      labQuad(tris, pt(rIn(yB), t0, yB), pt(rIn(yB), t1, yB), pt(rOut(yB), t1, yB), pt(rOut(yB), t0, yB));
+    }
+    for (var j2 = 0; j2 < aneis; j2++) {
+      var yc = ys[j2], yd = ys[j2 + 1];
+      labQuad(tris, pt(rIn(yc), start, yc), pt(rOut(yc), start, yc), pt(rOut(yd), start, yd), pt(rIn(yd), start, yd));
+      labQuad(tris, pt(rOut(yc), end, yc), pt(rIn(yc), end, yc), pt(rIn(yd), end, yd), pt(rOut(yd), end, yd));
+    }
+    return tris;
+  }
+  function labBuildReliefTriangles(cells, p, area) {
+    var tris = [];
+    var rMid = labCupDiameterAt(p.faixaY + p.faixaH / 2, p) / 2 + p.folga + p.espessura;
+    var arcRad = area.larguraMm / Math.max(1, rMid);
+    cells.forEach(function(c) {
+      var ang = c.u * arcRad;
+      var y = area.yBase + c.v * area.alturaMm;
+      var rOut = labCupDiameterAt(y, p) / 2 + p.folga + p.espessura;
+      var r0 = rOut - 0.4, r1 = rOut + p.relevo;
+      var cos = Math.cos(ang), sin = Math.sin(ang);
+      var corner = function(r, dt, dy) {
+        return [r * cos + dt * (-sin), r * sin + dt * cos, y + dy];
+      };
+      var hw = c.w / 2, hh = c.h / 2;
+      var A = corner(r0, -hw, -hh), B = corner(r0, hw, -hh), C = corner(r0, hw, hh), D = corner(r0, -hw, hh);
+      var E = corner(r1, -hw, -hh), F = corner(r1, hw, -hh), G = corner(r1, hw, hh), H = corner(r1, -hw, hh);
+      labQuad(tris, E, F, G, H); labQuad(tris, B, A, D, C);
+      labQuad(tris, A, E, H, D); labQuad(tris, F, B, C, G);
+      labQuad(tris, D, H, G, C); labQuad(tris, A, B, F, E);
+    });
+    return tris;
+  }
+  function labTrianglesVolume(tris) {
+    var v = 0;
+    tris.forEach(function(t) {
+      var a = t[0], b = t[1], c = t[2];
+      v += (a[0] * (b[1] * c[2] - c[1] * b[2]) - a[1] * (b[0] * c[2] - c[0] * b[2]) + a[2] * (b[0] * c[1] - c[0] * b[1])) / 6;
+    });
+    return Math.abs(v);
+  }
+  function labTrianglesToBinarySTL(tris) {
+    var buf = new ArrayBuffer(84 + tris.length * 50);
+    var dv = new DataView(buf);
+    dv.setUint32(80, tris.length, true);
+    var off = 84;
+    tris.forEach(function(t) {
+      var a = t[0], b = t[1], c = t[2];
+      var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      var vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      var len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
+      [nx, ny, nz].forEach(function(n) { dv.setFloat32(off, n, true); off += 4; });
+      t.forEach(function(vtx) { vtx.forEach(function(coord) { dv.setFloat32(off, coord, true); off += 4; }); });
+      dv.setUint16(off, 0, true); off += 2;
+    });
+    return buf;
+  }
+  // Custo nos parâmetros do senhor: filamento R$ 100/kg, energia
+  // R$ 1,00/kWh a 120 W, impressora R$ 2.000/4.000 h, falha 8%,
+  // embalagem R$ 2 — forma curta (g/10 + 0,62*h) * 1,08 + 2.
+  // Preço personalizado: markup 150% (custo x 2,5). Estimativa até fatiar.
+  function labEstimateCost(volumeMm3) {
+    var gramas = volumeMm3 / 1000 * 1.27 * 0.9;
+    var horas = Math.max(0.25, gramas / 12);
+    var custo = (gramas / 10 + 0.62 * horas) * 1.08 + 2;
+    var preco = Math.ceil(custo * 2.5) - 0.01;
+    return { gramas: gramas, horas: horas, custo: custo, preco: preco };
+  }
+  // Lê SÓ a caixa de medidas de um 3MF de referência (sem copiar geometria).
+  async function labParse3mfMeasures(arrayBuffer) {
+    var dv = new DataView(arrayBuffer);
+    var bytes = new Uint8Array(arrayBuffer);
+    var eocd = -1;
+    for (var i = bytes.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("arquivo não é um 3MF/ZIP válido");
+    var total = dv.getUint16(eocd + 10, true);
+    var off = dv.getUint32(eocd + 16, true);
+    var modelEntry = null;
+    for (var k = 0; k < total; k++) {
+      var method = dv.getUint16(off + 10, true);
+      var compSize = dv.getUint32(off + 20, true);
+      var nameLen = dv.getUint16(off + 28, true);
+      var extraLen = dv.getUint16(off + 30, true);
+      var commentLen = dv.getUint16(off + 32, true);
+      var localOff = dv.getUint32(off + 42, true);
+      var name = new TextDecoder().decode(bytes.slice(off + 46, off + 46 + nameLen));
+      if (/3dmodel\.model$/i.test(name) || /\.model$/i.test(name)) modelEntry = { method: method, compSize: compSize, localOff: localOff };
+      off += 46 + nameLen + extraLen + commentLen;
+    }
+    if (!modelEntry) throw new Error("3MF sem arquivo de modelo interno");
+    var lNameLen = dv.getUint16(modelEntry.localOff + 26, true);
+    var lExtraLen = dv.getUint16(modelEntry.localOff + 28, true);
+    var dataStart = modelEntry.localOff + 30 + lNameLen + lExtraLen;
+    var comp = bytes.slice(dataStart, dataStart + modelEntry.compSize);
+    var xmlBytes;
+    if (modelEntry.method === 0) xmlBytes = comp;
+    else {
+      var stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      xmlBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    var xml = new TextDecoder().decode(xmlBytes);
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9, n = 0;
+    var re = /<vertex[^>]*\bx="([-\d.eE+]+)"[^>]*\by="([-\d.eE+]+)"[^>]*\bz="([-\d.eE+]+)"/g;
+    var m;
+    while ((m = re.exec(xml))) {
+      var x = +m[1], y = +m[2], z = +m[3]; n++;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    if (!n) throw new Error("nenhum vértice encontrado no 3MF");
+    return { vertices: n, larguraX: maxX - minX, profundidadeY: maxY - minY, alturaZ: maxZ - minZ };
+  }
+  //LAB-CORE-END
+
+  var labLogoImg = null;
+  var labLogoDataUrl = "";
+  var labTestes = [];
+  var labUltimaEstimativa = null;
+  var LAB_CAMPOS = ["labBoca","labBase","labAlturaCorpo","labBaseMetalica","labDInter","labYInter",
+    "labFaixaY","labFaixaH","labEspessura","labFolga","labRelevo","labAbertura"];
+  var LAB_CHAVES = ["boca","base","alturaCorpo","baseMetalica","dInter","yInter",
+    "faixaY","faixaH","espessura","folga","relevo","abertura"];
+  function labParams() {
+    var p = {};
+    LAB_CAMPOS.forEach(function(id, i) { p[LAB_CHAVES[i]] = num(id); });
+    return p;
+  }
+  function labVoxelize(draw, cols, rows) {
+    var cv = document.createElement("canvas"); cv.width = cols; cv.height = rows;
+    var ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cols, rows);
+    draw(ctx, cols, rows);
+    var data = ctx.getImageData(0, 0, cols, rows).data;
+    var cells = [];
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var i = (r * cols + c) * 4;
+      var lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (data[i + 3] > 40 && lum < 140) cells.push({ c: c, r: r });
+    }
+    return cells;
+  }
+  function labReliefTris(p) {
+    var modo = $("labModo").value;
+    var nome = ($("labNome").value || "").trim().toUpperCase();
+    var rMid = labCupDiameterAt(p.faixaY + p.faixaH / 2, p) / 2 + p.folga + p.espessura;
+    var larguraMax = Math.min(2 * Math.PI * rMid * 0.62, 150);
+    var areas = [];
+    function montar(cells, larguraMm, alturaMm, yBase) {
+      if (!cells.length) return;
+      var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
+      var c0 = Math.min.apply(null, cs), c1 = Math.max.apply(null, cs);
+      var r0 = Math.min.apply(null, rs), r1 = Math.max.apply(null, rs);
+      var cellW = larguraMm / (c1 - c0 + 1), cellH = alturaMm / (r1 - r0 + 1);
+      areas.push(labBuildReliefTriangles(cells.map(function(x) {
+        return { u: (x.c - (c0 + c1) / 2) / (c1 - c0 + 1),
+          v: 1 - (x.r - r0 + 0.5) / (r1 - r0 + 1), w: cellW * 1.02, h: cellH * 1.02 };
+      }), p, { larguraMm: larguraMm, alturaMm: alturaMm, yBase: yBase }));
+    }
+    function addText(yBase, alturaMm) {
+      if (!nome) return;
+      var cells = labVoxelize(function(ctx, w, h) {
+        ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var size = h * 0.92;
+        ctx.font = "800 " + size + "px Arial, sans-serif";
+        while (ctx.measureText(nome).width > w * 0.96 && size > 4) { size -= 1; ctx.font = "800 " + size + "px Arial, sans-serif"; }
+        ctx.fillText(nome, w / 2, h / 2 + 1);
+      }, 110, 26);
+      if (!cells.length) return;
+      var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
+      var larguraMm = Math.min(larguraMax,
+        alturaMm * (Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1) /
+        (Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1) * 0.92);
+      montar(cells, larguraMm, alturaMm, yBase);
+    }
+    function addLogo(yBase, alturaMm) {
+      if (!labLogoImg) return;
+      var cells = labVoxelize(function(ctx, w, h) {
+        var s = Math.min(w / labLogoImg.width, h / labLogoImg.height);
+        ctx.drawImage(labLogoImg, (w - labLogoImg.width * s) / 2, (h - labLogoImg.height * s) / 2,
+          labLogoImg.width * s, labLogoImg.height * s);
+      }, 72, 72);
+      if (!cells.length) return;
+      var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
+      var larguraMm = alturaMm * (Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1) /
+        (Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1);
+      montar(cells, Math.min(larguraMm, larguraMax), alturaMm, yBase);
+    }
+    var yB = p.faixaY, H = p.faixaH;
+    if (modo === "nome") addText(yB + H * 0.16, H * 0.68);
+    else if (modo === "logo") addLogo(yB + H * 0.1, H * 0.8);
+    else { addLogo(yB + H * 0.52, H * 0.42); addText(yB + H * 0.08, H * 0.36); }
+    return areas.reduce(function(acc, a) { return acc.concat(a); }, []);
+  }
+  function labDrawPreview(p) {
+    var cv = $("labPrevia"); if (!cv) return;
+    var ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    var totalH = p.alturaCorpo + p.baseMetalica;
+    var dMax = Math.max(p.boca, p.base, p.dInter);
+    var scale = Math.min(520 / Math.max(1, totalH), 420 / (dMax + 30));
+    var cx = cv.width / 2, yTop = 40, yBot = yTop + totalH * scale;
+    var half = function(d) { return d / 2 * scale; };
+    var yAt = function(y) { return yBot - (p.baseMetalica + y) * scale; };
+    var grad = ctx.createLinearGradient(cx - half(dMax), 0, cx + half(dMax), 0);
+    grad.addColorStop(0, "#8a8f94"); grad.addColorStop(0.35, "#e8eaec");
+    grad.addColorStop(0.6, "#b9bec3"); grad.addColorStop(1, "#7c8187");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(cx - half(p.boca), yTop); ctx.lineTo(cx + half(p.boca), yTop);
+    ctx.lineTo(cx + half(p.dInter), yAt(p.yInter));
+    ctx.lineTo(cx + half(p.base), yAt(0)); ctx.lineTo(cx - half(p.base), yAt(0));
+    ctx.lineTo(cx - half(p.dInter), yAt(p.yInter));
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#6d7278";
+    ctx.fillRect(cx - half(p.base), yAt(0), p.base * scale, p.baseMetalica * scale);
+    ctx.fillStyle = "#d7dade";
+    ctx.beginPath(); ctx.ellipse(cx, yTop, half(p.boca), 10 * scale + 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#a9adb2";
+    ctx.beginPath(); ctx.ellipse(cx, yTop, half(p.boca) * 0.9, 7 * scale + 3, 0, 0, Math.PI * 2); ctx.fill();
+    var dB = labCupDiameterAt(p.faixaY, p) + 2 * (p.folga + p.espessura);
+    var dT = labCupDiameterAt(p.faixaY + p.faixaH, p) + 2 * (p.folga + p.espessura);
+    var dM = labCupDiameterAt(p.faixaY + p.faixaH / 2, p) + 2 * (p.folga + p.espessura);
+    ctx.fillStyle = $("labCorBase").value;
+    ctx.beginPath();
+    ctx.moveTo(cx - half(dT), yAt(p.faixaY + p.faixaH)); ctx.lineTo(cx + half(dT), yAt(p.faixaY + p.faixaH));
+    ctx.lineTo(cx + half(dM), yAt(p.faixaY + p.faixaH / 2));
+    ctx.lineTo(cx + half(dB), yAt(p.faixaY)); ctx.lineTo(cx - half(dB), yAt(p.faixaY));
+    ctx.lineTo(cx - half(dM), yAt(p.faixaY + p.faixaH / 2));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.stroke();
+    var modo = $("labModo").value;
+    var nome = ($("labNome").value || "").trim().toUpperCase();
+    ctx.fillStyle = $("labCorLetra").value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var faixaCy = yAt(p.faixaY + p.faixaH / 2);
+    if (labLogoImg && modo !== "nome") {
+      var lh = p.faixaH * scale * (modo === "ambos" ? 0.42 : 0.8);
+      var lw = lh * labLogoImg.width / labLogoImg.height;
+      ctx.drawImage(labLogoImg, cx - lw / 2,
+        modo === "ambos" ? yAt(p.faixaY + p.faixaH * 0.94) : faixaCy - lh / 2, lw, lh);
+    }
+    if (nome && modo !== "logo") {
+      var size = p.faixaH * scale * (modo === "ambos" ? 0.34 : 0.6);
+      ctx.font = "800 " + size + "px Arial, sans-serif";
+      while (ctx.measureText(nome).width > dB * scale * 0.86 && size > 8) { size -= 2; ctx.font = "800 " + size + "px Arial, sans-serif"; }
+      ctx.fillText(nome, cx, modo === "ambos" ? yAt(p.faixaY + p.faixaH * 0.26) : faixaCy);
+    }
+    ctx.fillStyle = "#555"; ctx.font = "15px system-ui";
+    ctx.fillText("Boca Ø" + p.boca + " · meio Ø" + p.dInter + " · base Ø" + p.base +
+      " · altura total " + totalH.toFixed(1) + " mm · faixa de " + p.faixaH + " mm", cx, yBot + 34);
+  }
+  function labRefresh() {
+    if (!$("labPrevia")) return;
+    var p = labParams();
+    labDrawPreview(p);
+    var vol = labTrianglesVolume(labBuildBandTriangles(p)) + labTrianglesVolume(labReliefTris(p));
+    var est = labEstimateCost(vol);
+    labUltimaEstimativa = est;
+    $("labGramas").textContent = est.gramas.toFixed(0) + " g";
+    $("labTempo").textContent = est.horas.toFixed(1).replace(".", ",") + " h";
+    $("labCusto").textContent = brl(est.custo);
+    $("labPreco").textContent = brl(est.preco);
+  }
+  function labDownload(buf, nomeArq) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "model/stl" }));
+    a.download = nomeArq; a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function labSlug() {
+    return (($("labNome").value || "copo").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "copo");
+  }
+  function labAplicarPreset(chave) {
+    var pr = LAB_PRESETS[chave];
+    if (!pr) { $("labPresetNota").textContent = "Medidas digitadas à mão — confira com o paquímetro."; return; }
+    LAB_CAMPOS.forEach(function(id, i) { $(id).value = pr[LAB_CHAVES[i]]; });
+    $("labPresetNota").textContent = pr.nota;
+  }
+  function labAvisoTeste(msg, ok) {
+    var el = $("labTesteAviso");
+    el.textContent = msg;
+    el.className = "aviso " + (ok ? "ok" : "erro");
+  }
+  var LAB_ROTULOS_FISICO = { pendente: "Teste físico pendente", aprovado: "Teste físico aprovado", reprovado: "Teste físico reprovado" };
+  function labRenderTestes() {
+    var lista = $("labTestesLista"); if (!lista) return;
+    if (!labTestes.length) {
+      lista.innerHTML = '<p class="lab-nota">Nenhum teste salvo ainda. Monte a faixa acima e toque em “Salvar teste no aplicativo”.</p>';
+      return;
+    }
+    lista.innerHTML = labTestes.map(function(t) {
+      var pr = LAB_PRESETS[t.padrao];
+      var quando = t.criado_em ? new Date(t.criado_em).toLocaleString("pt-BR") : "";
+      var detalhe = (pr ? pr.rotulo : "Personalizado") +
+        (t.nome_personalizado ? " · nome “" + t.nome_personalizado + "”" : "") +
+        (t.tem_logo ? " · com logo" : "") +
+        (t.custo_estimado != null ? " · custo est. " + brl(Number(t.custo_estimado)) : "") +
+        (t.preco_estimado != null ? " · preço " + brl(Number(t.preco_estimado)) : "") +
+        (quando ? "<br>Salvo em " + quando : "") +
+        (t.observacao ? "<br>" + esc(t.observacao) : "");
+      return '<div class="lab-teste"><div class="nome">' + esc(t.nome) + '</div>' +
+        '<div class="detalhe">' + detalhe + '</div>' +
+        '<div class="roadmap-acoes">' +
+        '<button type="button" data-lab-abrir="' + t.id + '">Reabrir teste</button>' +
+        '<select data-lab-status="' + t.id + '" aria-label="Resultado do teste físico">' +
+        ["pendente", "aprovado", "reprovado"].map(function(s) {
+          return '<option value="' + s + '"' + (t.status_fisico === s ? " selected" : "") + '>' + LAB_ROTULOS_FISICO[s] + '</option>';
+        }).join("") + '</select>' +
+        '<button type="button" data-lab-apagar="' + t.id + '">Apagar</button>' +
+        '</div></div>';
+    }).join("");
+    lista.querySelectorAll("[data-lab-abrir]").forEach(function(b) {
+      b.addEventListener("click", function() { labAbrirTeste(b.getAttribute("data-lab-abrir")); });
+    });
+    lista.querySelectorAll("[data-lab-apagar]").forEach(function(b) {
+      b.addEventListener("click", function() { labApagarTeste(b.getAttribute("data-lab-apagar")); });
+    });
+    lista.querySelectorAll("[data-lab-status]").forEach(function(sel) {
+      sel.addEventListener("change", function() { labStatusTeste(sel.getAttribute("data-lab-status"), sel.value); });
+    });
+  }
+  function carregarTestesLab() {
+    if (!sb || !usuarioAtual) return;
+    sb.from("laboratorio_testes").select("*").order("criado_em", { ascending: false })
+      .then(function(res) {
+        if (res.error) { labAvisoTeste("Não consegui carregar os testes salvos: " + res.error.message, false); return; }
+        labTestes = res.data || [];
+        labRenderTestes();
+      }).catch(function() {});
+  }
+  function labSalvarTeste() {
+    if (!sb || !usuarioAtual) { labAvisoTeste("Entre com seu usuário para salvar o teste.", false); return; }
+    var p = labParams();
+    var est = labUltimaEstimativa || labEstimateCost(
+      labTrianglesVolume(labBuildBandTriangles(p)) + labTrianglesVolume(labReliefTris(p)));
+    var preset = $("labPreset").value;
+    var nomeTeste = ($("labTesteNome").value || "").trim() ||
+      ((LAB_PRESETS[preset] ? LAB_PRESETS[preset].rotulo : "Copo personalizado") +
+        " — " + (($("labNome").value || "").trim() || "sem nome"));
+    var parametros = {};
+    LAB_CHAVES.forEach(function(k) { parametros[k] = p[k]; });
+    parametros.modo = $("labModo").value;
+    parametros.nome = $("labNome").value;
+    if (labLogoDataUrl && labLogoDataUrl.length < 400000) parametros.logoDataUrl = labLogoDataUrl;
+    var btn = $("labSalvarTeste");
+    btn.disabled = true; btn.textContent = "Salvando…";
+    sb.from("laboratorio_testes").insert({
+      nome: nomeTeste,
+      padrao: preset,
+      parametros: parametros,
+      nome_personalizado: ($("labNome").value || "").trim() || null,
+      tem_logo: !!labLogoImg,
+      cor_faixa: $("labCorBase").value,
+      cor_letra: $("labCorLetra").value,
+      gramas_estimadas: Math.round(est.gramas * 10) / 10,
+      horas_estimadas: Math.round(est.horas * 100) / 100,
+      custo_estimado: Math.round(est.custo * 100) / 100,
+      preco_estimado: est.preco,
+      observacao: ($("labTesteObs").value || "").trim() || null,
+      status_fisico: "pendente",
+      criado_por: usuarioAtual.id
+    }).select().single().then(function(res) {
+      btn.disabled = false; btn.textContent = "Salvar teste no aplicativo";
+      if (res.error) { labAvisoTeste("Não salvou: " + res.error.message, false); return; }
+      $("labTesteNome").value = ""; $("labTesteObs").value = "";
+      labAvisoTeste("Teste salvo no aplicativo: " + nomeTeste + ". Depois de imprimir, marque o resultado aqui embaixo.", true);
+      carregarTestesLab();
+    }).catch(function(err) {
+      btn.disabled = false; btn.textContent = "Salvar teste no aplicativo";
+      labAvisoTeste("Não salvou: " + (err && err.message ? err.message : "erro de conexão"), false);
+    });
+  }
+  function labAbrirTeste(id) {
+    var t = labTestes.filter(function(x) { return x.id === id; })[0];
+    if (!t) return;
+    var par = t.parametros || {};
+    $("labPreset").value = LAB_PRESETS[t.padrao] ? t.padrao : "custom";
+    LAB_CAMPOS.forEach(function(campo, i) {
+      if (par[LAB_CHAVES[i]] != null) $(campo).value = par[LAB_CHAVES[i]];
+    });
+    if (par.nome != null) $("labNome").value = par.nome;
+    if (par.modo) $("labModo").value = par.modo;
+    if (t.cor_faixa) $("labCorBase").value = t.cor_faixa;
+    if (t.cor_letra) $("labCorLetra").value = t.cor_letra;
+    $("labPresetNota").textContent = LAB_PRESETS[t.padrao] ? LAB_PRESETS[t.padrao].nota : "Medidas do teste salvo.";
+    if (par.logoDataUrl) {
+      var img = new Image();
+      img.onload = function() {
+        labLogoImg = img; labLogoDataUrl = par.logoDataUrl;
+        var pv = $("labLogoPrevia"); pv.src = par.logoDataUrl; pv.style.display = "block";
+        labRefresh();
+      };
+      img.src = par.logoDataUrl;
+    } else if (t.tem_logo) {
+      labAvisoTeste("Teste reaberto. A logo desse teste não ficou guardada (arquivo grande) — envie a logo de novo para gerar o relevo.", false);
+    }
+    labRefresh();
+    window.scrollTo({ top: 0 });
+    labAvisoTeste("Teste reaberto: " + t.nome, true);
+  }
+  function labApagarTeste(id) {
+    var t = labTestes.filter(function(x) { return x.id === id; })[0];
+    if (!window.confirm("Apagar o teste “" + (t ? t.nome : "") + "”?")) return;
+    sb.from("laboratorio_testes").delete().eq("id", id).then(function(res) {
+      if (res.error) { labAvisoTeste("Não apagou: " + res.error.message, false); return; }
+      labAvisoTeste("Teste apagado.", true);
+      carregarTestesLab();
+    }).catch(function() {});
+  }
+  function labStatusTeste(id, status) {
+    sb.from("laboratorio_testes")
+      .update({ status_fisico: status, atualizado_em: new Date().toISOString() })
+      .eq("id", id).then(function(res) {
+        if (res.error) { labAvisoTeste("Não atualizou: " + res.error.message, false); carregarTestesLab(); return; }
+        labAvisoTeste("Resultado registrado: " + LAB_ROTULOS_FISICO[status] + ".", true);
+        carregarTestesLab();
+      }).catch(function() {});
+  }
+  if ($("labPrevia")) {
+    labAplicarPreset($("labPreset").value);
+    $("labPreset").addEventListener("change", function() {
+      labAplicarPreset(this.value); labRefresh();
+    });
+    ["labNome","labModo","labCorBase","labCorLetra"].concat(LAB_CAMPOS).forEach(function(id) {
+      $(id).addEventListener("input", labRefresh);
+    });
+    $("labLogo").addEventListener("change", function() {
+      var f = this.files[0]; if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        var img = new Image();
+        img.onload = function() {
+          labLogoImg = img; labLogoDataUrl = String(reader.result || "");
+          var pv = $("labLogoPrevia"); pv.src = labLogoDataUrl; pv.style.display = "block";
+          if ($("labModo").value === "nome") $("labModo").value = "ambos";
+          labRefresh();
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(f);
+    });
+    $("labRef3mf").addEventListener("change", function() {
+      var f = this.files[0]; if (!f) return;
+      f.arrayBuffer().then(function(buf) { return labParse3mfMeasures(buf); }).then(function(m) {
+        var boca = Math.max(m.larguraX, m.profundidadeY);
+        $("labBoca").value = boca.toFixed(1);
+        $("labAlturaCorpo").value = Math.max(10, m.alturaZ - num("labBaseMetalica")).toFixed(1);
+        $("labPreset").value = "custom";
+        $("labStatus3mf").textContent = "Medidas lidas do 3MF: largura " + m.larguraX.toFixed(1) +
+          " × profundidade " + m.profundidadeY.toFixed(1) + " × altura " + m.alturaZ.toFixed(1) +
+          " mm (" + m.vertices + " vértices). Boca e altura preenchidas — confira base e Ø intermediário com o paquímetro. Nenhuma geometria foi copiada.";
+        labRefresh();
+      }).catch(function(err) {
+        $("labStatus3mf").textContent = "Não consegui ler esse 3MF: " + err.message;
+      });
+    });
+    $("labBaixarTudo").addEventListener("click", function() {
+      var p = labParams();
+      labDownload(labTrianglesToBinarySTL(labBuildBandTriangles(p).concat(labReliefTris(p))),
+        "copo-" + labSlug() + "-faixa-relevo.stl");
+    });
+    $("labBaixarFaixa").addEventListener("click", function() {
+      labDownload(labTrianglesToBinarySTL(labBuildBandTriangles(labParams())),
+        "copo-" + labSlug() + "-faixa.stl");
+    });
+    $("labBaixarRelevo").addEventListener("click", function() {
+      labDownload(labTrianglesToBinarySTL(labReliefTris(labParams())),
+        "copo-" + labSlug() + "-relevo.stl");
+    });
+    $("labSalvarTeste").addEventListener("click", labSalvarTeste);
+    labRefresh();
+  }
 
   // ---------- caixa ----------
   var lancamentos = [];
