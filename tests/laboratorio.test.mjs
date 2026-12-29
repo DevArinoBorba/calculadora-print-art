@@ -143,3 +143,14 @@ PY`);
   assert.ok(Math.abs(m.larguraX - 90.6) < 0.01);
   assert.ok(Math.abs(m.alturaZ - 166.9) < 0.01);
 });
+
+test("prévia 3D girável com cotas grandes e botões de padrão", () => {
+  for (const trecho of [
+    'id="labPresetBotoes"', 'id="labCotas"', "Arraste para girar o copo",
+    "function labDrawPreview(p)", "labView", "pointermove", "wheel",
+    "Altura do copo", "Altura da faixa", "Parte gordinha",
+    "labMontarBotoesPreset", "labLigarGiro3d",
+  ]) assert.ok(html.includes(trecho), trecho);
+  // prévia vem antes dos campos de personalização (topo da aba)
+  assert.ok(html.indexOf('id="labPrevia"') < html.indexOf('id="labNome"'));
+});

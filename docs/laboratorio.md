@@ -9,12 +9,12 @@ para outra forma).
 ## Como usar
 
 1. Aba **Laboratório** (menu lateral no computador, **Mais** no celular).
-2. Digite o nome, escolha só nome / só logo / logo + nome, envie a logo
+2. Toque num botão grande de padrão de copo acima da prévia (ou use a lista no grupo de medidas). Digite o nome, escolha só nome / só logo / logo + nome, envie a logo
    (PNG, JPG ou SVG) e escolha as cores da faixa e da letra.
 3. Escolha o padrão de tamanho (medidas reais, editáveis) ou digite as
    medidas. Também dá para importar só a caixa de medidas de um 3MF de
    referência — geometria e arte de terceiro não entram no gerador.
-4. Confira a prévia 2D, o custo e o preço sugerido (parâmetros do
+4. Confira a prévia 3D girável no topo da aba (arraste com dedo/mouse para girar, pinça ou roda para zoom, dois toques para voltar à vista inicial), com cotas desenhadas (boca, base, altura e faixa) e cartões grandes de medidas embaixo dela; depois o custo e o preço sugerido (parâmetros do
    senhor, markup personalizado de 150%; estimativa até fatiar).
 5. Baixe o STL: faixa + relevo juntos (1 cor), só a faixa ou só o
    relevo para colar (duas cores sem AMS na JUDITI, A1 mini).

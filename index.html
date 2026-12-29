@@ -760,7 +760,23 @@
   .lab-campo input[type="color"]{width:100%;height:46px;border:1.5px solid var(--borda);border-radius:12px;background:#fff;padding:3px}
   .lab-nota{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:8px}
   .lab-alerta{background:#fff7e6;border:1px solid #f0d48a;border-radius:12px;padding:11px 13px;font-size:.86rem;line-height:1.5;margin-top:12px}
-  #labPrevia{width:100%;height:auto;display:block}
+
+  .lab-presets{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 4px}
+  @media(min-width:640px){.lab-presets{grid-template-columns:repeat(3,1fr)}}
+  .lab-presets button{border:2px solid var(--borda);background:#fff;border-radius:14px;padding:13px 8px;font-family:inherit;font-weight:800;font-size:.92rem;line-height:1.3;cursor:pointer;color:var(--texto)}
+  .lab-presets button small{display:block;font-weight:600;color:var(--muted);font-size:.76rem;margin-top:2px}
+  .lab-presets button.ativo{border-color:var(--vermelho,#d90429);background:#fff1f3;box-shadow:inset 0 0 0 1px var(--vermelho,#d90429)}
+  .lab-3d-wrap{background:linear-gradient(180deg,#f4f5f7,#e7e9ec);border:1.5px solid var(--borda);border-radius:16px;overflow:hidden}
+  #labPrevia{width:100%;height:auto;display:block;touch-action:none;cursor:grab}
+  #labPrevia:active{cursor:grabbing}
+  .lab-3d-dica{text-align:center;font-weight:700;font-size:.9rem;padding:9px 10px;background:#fff;border-top:1.5px solid var(--borda)}
+  .lab-cotas{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+  @media(min-width:640px){.lab-cotas{grid-template-columns:repeat(3,1fr)}}
+  .lab-cotas div{background:#111113;color:#fff;border-radius:14px;padding:12px 8px;text-align:center}
+  .lab-cotas b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.15}
+  .lab-cotas small{font-size:.78rem;opacity:.85;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .lab-grupo{font-size:1.02rem;font-weight:900;margin:18px 0 10px;padding-top:14px;border-top:2px solid var(--borda)}
+  .lab-grupo:first-of-type{border-top:0;padding-top:0;margin-top:6px}
   #labLogoPrevia{max-height:70px;display:none;margin-top:8px;border:1px dashed var(--borda);border-radius:10px;padding:4px}
   .lab-precos{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;margin-top:6px}
   @media(min-width:640px){.lab-precos{grid-template-columns:repeat(4,1fr)}}
@@ -1543,9 +1559,20 @@
 
   <section class="painel" id="painel-laboratorio">
     <div class="lab-grid">
+      <div class="card lab-larga">
+        <h2>🧪 Laboratório — copo personalizado em 3D</h2>
+        <p class="lab-nota">Gerador 100% personalizado: nome, logo e cores do cliente na frente, sem chaveiro. Arraste o copo para girar e confira as medidas nas cotas.</p>
+        <div class="lab-presets" id="labPresetBotoes" role="group" aria-label="Padrão de tamanho do copo"></div>
+        <div class="lab-3d-wrap">
+          <canvas id="labPrevia" width="900" height="760" aria-label="Prévia 3D girável do copo com a faixa personalizada"></canvas>
+          <div class="lab-3d-dica">👆 Arraste para girar o copo · pinça ou roda do mouse para aproximar</div>
+        </div>
+        <div class="lab-cotas" id="labCotas" aria-label="Medidas do copo e da faixa em milímetros"></div>
+        <p class="lab-nota" id="labPresetNotaTopo"></p>
+      </div>
       <div class="card">
-        <h2>🧪 Laboratório — copo personalizado</h2>
-        <p class="lab-nota">Gerador 100% personalizado: nome, logo e cores do cliente na frente, sem chaveiro. Os testes ficam salvos aqui no aplicativo para imprimir e conferir o encaixe depois.</p>
+        <h2>Personalização</h2>
+        <p class="lab-grupo">1 · Nome, logo e cores</p>
         <div class="lab-campo">
           <label for="labNome">Nome / texto no copo</label>
           <input type="text" id="labNome" value="ARINO" maxlength="24">
@@ -1567,12 +1594,13 @@
           <div class="lab-campo"><label for="labCorBase">Cor da faixa</label><input type="color" id="labCorBase" value="#161616"></div>
           <div class="lab-campo"><label for="labCorLetra">Cor da letra/logo</label><input type="color" id="labCorLetra" value="#ffffff"></div>
         </div>
+        <p class="lab-grupo">2 · Medidas do copo (mm)</p>
         <div class="lab-campo">
-          <label for="labPreset">Padrão de tamanho (medidas reais)</label>
+          <label for="labPreset">Padrão de tamanho (medidas reais) — ou toque nos botões grandes acima da prévia</label>
           <select id="labPreset">
-            <option value="stanley550">Stanley 550 ml do senhor (paquímetro)</option>
+            <option value="stanley550" selected>Stanley 550 ml do senhor (paquímetro)</option>
             <option value="stanley450">Stanley 450 ml gordinho do senhor (paquímetro)</option>
-            <option value="porta500" selected>Porta-lata 500 ml — times/Monster (medido nos arquivos)</option>
+            <option value="porta500">Porta-lata 500 ml — times/Monster (medido nos arquivos)</option>
             <option value="suporteStanley">Suporte Stanley com compartimento (medido)</option>
             <option value="alu300">Copo alumínio 300 ml (medidas do anúncio)</option>
             <option value="alu500">Copo alumínio 500 ml (boca/altura do anúncio)</option>
@@ -1597,6 +1625,7 @@
           <input type="file" id="labRef3mf" accept=".3mf">
           <p class="lab-nota" id="labStatus3mf">Opcional: lê só a caixa de medidas do 3MF e preenche boca/altura. Geometria e arte de terceiro não entram no gerador.</p>
         </div>
+        <p class="lab-grupo">3 · Faixa que vai imprimir</p>
         <div class="row">
           <div class="lab-campo"><label for="labFaixaY">Posição da faixa (mm acima da base metálica)</label><input type="number" id="labFaixaY" step="1" value="25"></div>
           <div class="lab-campo"><label for="labFaixaH">Altura da faixa (mm)</label><input type="number" id="labFaixaH" step="1" value="60"></div>
@@ -1613,10 +1642,6 @@
       </div>
 
       <div>
-        <div class="card">
-          <h2>Prévia</h2>
-          <canvas id="labPrevia" width="760" height="620"></canvas>
-        </div>
         <div class="card" style="margin-top:14px">
           <h2>Custo e preço sugerido da faixa (estimativa até fatiar)</h2>
           <div class="lab-precos">
@@ -3626,66 +3651,272 @@
     else { addLogo(yB + H * 0.52, H * 0.42); addText(yB + H * 0.08, H * 0.36); }
     return areas.reduce(function(acc, a) { return acc.concat(a); }, []);
   }
+  // ---------- prévia 3D girável (canvas, projeção própria) ----------
+  var labView = { rotY: -0.22, rotX: 0.30, zoom: 1 };
+  function labShade(hex, f) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    if (isNaN(n)) n = 0x161616;
+    var r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
+    var g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * f)));
+    var b = Math.min(255, Math.max(0, Math.round((n & 255) * f)));
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+  function labFmtMm(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
   function labDrawPreview(p) {
     var cv = $("labPrevia"); if (!cv) return;
     var ctx = cv.getContext("2d");
-    ctx.clearRect(0, 0, cv.width, cv.height);
+    var W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
     var totalH = p.alturaCorpo + p.baseMetalica;
-    var dMax = Math.max(p.boca, p.base, p.dInter);
-    var scale = Math.min(520 / Math.max(1, totalH), 420 / (dMax + 30));
-    var cx = cv.width / 2, yTop = 40, yBot = yTop + totalH * scale;
-    var half = function(d) { return d / 2 * scale; };
-    var yAt = function(y) { return yBot - (p.baseMetalica + y) * scale; };
-    var grad = ctx.createLinearGradient(cx - half(dMax), 0, cx + half(dMax), 0);
-    grad.addColorStop(0, "#8a8f94"); grad.addColorStop(0.35, "#e8eaec");
-    grad.addColorStop(0.6, "#b9bec3"); grad.addColorStop(1, "#7c8187");
-    ctx.fillStyle = grad;
+    var dMax = Math.max(p.boca, p.base, p.dInter) + 2 * (p.folga + p.espessura + p.relevo);
+    var scale = Math.min((H - 200) / Math.max(1, totalH), (W - 300) / Math.max(1, dMax)) * labView.zoom;
+    var cx = W / 2, cy = H / 2 + 24;
+    var cosY = Math.cos(labView.rotY), sinY = Math.sin(labView.rotY);
+    var cosX = Math.cos(labView.rotX), sinX = Math.sin(labView.rotX);
+    // ponto 3D: x direita, y altura (0 na base), z para o observador
+    function proj(x, y, z) {
+      var x1 = x * cosY + z * sinY, z1 = -x * sinY + z * cosY;
+      var yy = y - totalH / 2;
+      var y2 = yy * cosX - z1 * sinX, z2 = yy * sinX + z1 * cosX;
+      return [cx + x1 * scale, cy - y2 * scale, z2];
+    }
+    function pt(r, ang, y) { return proj(r * Math.sin(ang), y, r * Math.cos(ang)); }
+    var faces = [];
+    function quad(a, b, c, d, cor) {
+      faces.push({ pts: [a, b, c, d], z: (a[2] + b[2] + c[2] + d[2]) / 4, cor: cor });
+    }
+    var SEG = 72;
+    // corpo do copo: perfil base -> intermediário -> boca (+ base metálica)
+    var perfil = [];
+    if (p.baseMetalica > 0) { perfil.push([0, p.base * 0.94]); perfil.push([p.baseMetalica, p.base * 0.97]); }
+    var passos = 14;
+    for (var s = 0; s <= passos; s++) {
+      var y = p.alturaCorpo * s / passos;
+      perfil.push([p.baseMetalica + y, labCupDiameterAt(y, p)]);
+    }
+    for (var i = 0; i < SEG; i++) {
+      var a0 = i / SEG * Math.PI * 2, a1 = (i + 1) / SEG * Math.PI * 2;
+      var luz = 0.62 + 0.55 * Math.max(0, Math.cos((a0 + a1) / 2 + labView.rotY - 0.6));
+      for (var j = 0; j < perfil.length - 1; j++) {
+        var metal = p.baseMetalica > 0 && perfil[j + 1][0] <= p.baseMetalica + 0.01;
+        quad(pt(perfil[j][1] / 2, a0, perfil[j][0]), pt(perfil[j][1] / 2, a1, perfil[j][0]),
+             pt(perfil[j + 1][1] / 2, a1, perfil[j + 1][0]), pt(perfil[j + 1][1] / 2, a0, perfil[j + 1][0]),
+             labShade(metal ? "#7d838a" : "#c9ced4", luz));
+      }
+    }
+    // boca aberta (disco interno)
+    var topoPts = [], fundoPts = [];
+    for (var t = 0; t < SEG; t++) {
+      var ang = t / SEG * Math.PI * 2;
+      topoPts.push(pt(p.boca / 2, ang, totalH));
+      fundoPts.push(pt(p.boca * 0.40, ang, totalH - Math.min(26, totalH * 0.18)));
+    }
+    for (var t2 = 0; t2 < SEG; t2++) {
+      var n2 = (t2 + 1) % SEG;
+      var luz2 = 0.55 + 0.4 * Math.max(0, Math.cos(t2 / SEG * Math.PI * 2 + labView.rotY));
+      quad(topoPts[t2], topoPts[n2], fundoPts[n2], fundoPts[t2], labShade("#9aa0a7", luz2));
+    }
+    faces.push({ pts: fundoPts, z: -1e5, cor: "#6e747b" });
+    // faixa personalizada em C (abertura atrás), abraçando o copo
+    var gap = (p.abertura * Math.PI / 180) / 2;
+    var ini = Math.PI + gap, fim = Math.PI + 2 * Math.PI - gap;
+    var yB = p.baseMetalica + p.faixaY, yT = yB + p.faixaH;
+    var rOut = function(y) { return labCupDiameterAt(y - p.baseMetalica, p) / 2 + p.folga + p.espessura; };
+    var rIn = function(y) { return labCupDiameterAt(y - p.baseMetalica, p) / 2 + p.folga; };
+    var corFaixa = $("labCorBase").value, corLetra = $("labCorLetra").value;
+    var aneis = 10;
+    for (var i2 = 0; i2 < SEG; i2++) {
+      var b0 = ini + (fim - ini) * i2 / SEG, b1 = ini + (fim - ini) * (i2 + 1) / SEG;
+      var luz3 = 0.55 + 0.65 * Math.max(0, Math.cos((b0 + b1) / 2 + labView.rotY - 0.6));
+      for (var j2 = 0; j2 < aneis; j2++) {
+        var ya = yB + (yT - yB) * j2 / aneis, yb = yB + (yT - yB) * (j2 + 1) / aneis;
+        quad(pt(rOut(ya), b0, ya), pt(rOut(ya), b1, ya), pt(rOut(yb), b1, yb), pt(rOut(yb), b0, yb),
+             labShade(corFaixa, luz3));
+      }
+      quad(pt(rIn(yT), b1, yT), pt(rIn(yT), b0, yT), pt(rOut(yT), b0, yT), pt(rOut(yT), b1, yT),
+           labShade(corFaixa, luz3 * 1.15));
+      quad(pt(rIn(yB), b0, yB), pt(rIn(yB), b1, yB), pt(rOut(yB), b1, yB), pt(rOut(yB), b0, yB),
+           labShade(corFaixa, luz3 * 0.8));
+    }
+    [ini, fim].forEach(function(borda) {
+      for (var j3 = 0; j3 < aneis; j3++) {
+        var ya2 = yB + (yT - yB) * j3 / aneis, yb2 = yB + (yT - yB) * (j3 + 1) / aneis;
+        quad(pt(rIn(ya2), borda, ya2), pt(rOut(ya2), borda, ya2),
+             pt(rOut(yb2), borda, yb2), pt(rIn(yb2), borda, yb2), labShade(corFaixa, 0.75));
+      }
+    });
+    faces.sort(function(a, b) { return a.z - b.z; });
+    // sombra no chão
+    var baseC = proj(0, 0, 0);
+    ctx.fillStyle = "rgba(0,0,0,.16)";
     ctx.beginPath();
-    ctx.moveTo(cx - half(p.boca), yTop); ctx.lineTo(cx + half(p.boca), yTop);
-    ctx.lineTo(cx + half(p.dInter), yAt(p.yInter));
-    ctx.lineTo(cx + half(p.base), yAt(0)); ctx.lineTo(cx - half(p.base), yAt(0));
-    ctx.lineTo(cx - half(p.dInter), yAt(p.yInter));
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#6d7278";
-    ctx.fillRect(cx - half(p.base), yAt(0), p.base * scale, p.baseMetalica * scale);
-    ctx.fillStyle = "#d7dade";
-    ctx.beginPath(); ctx.ellipse(cx, yTop, half(p.boca), 10 * scale + 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#a9adb2";
-    ctx.beginPath(); ctx.ellipse(cx, yTop, half(p.boca) * 0.9, 7 * scale + 3, 0, 0, Math.PI * 2); ctx.fill();
-    var dB = labCupDiameterAt(p.faixaY, p) + 2 * (p.folga + p.espessura);
-    var dT = labCupDiameterAt(p.faixaY + p.faixaH, p) + 2 * (p.folga + p.espessura);
-    var dM = labCupDiameterAt(p.faixaY + p.faixaH / 2, p) + 2 * (p.folga + p.espessura);
-    ctx.fillStyle = $("labCorBase").value;
-    ctx.beginPath();
-    ctx.moveTo(cx - half(dT), yAt(p.faixaY + p.faixaH)); ctx.lineTo(cx + half(dT), yAt(p.faixaY + p.faixaH));
-    ctx.lineTo(cx + half(dM), yAt(p.faixaY + p.faixaH / 2));
-    ctx.lineTo(cx + half(dB), yAt(p.faixaY)); ctx.lineTo(cx - half(dB), yAt(p.faixaY));
-    ctx.lineTo(cx - half(dM), yAt(p.faixaY + p.faixaH / 2));
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.stroke();
+    ctx.ellipse(cx, baseC[1] + 14, dMax / 2 * scale * 0.92, 20 * scale * 0.32 + 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    faces.forEach(function(f) {
+      ctx.fillStyle = f.cor; ctx.strokeStyle = f.cor; ctx.lineWidth = 1;
+      ctx.beginPath();
+      f.pts.forEach(function(q, idx) { if (idx === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    // nome/logo em relevo na frente, acompanhando a curva e a rotação
     var modo = $("labModo").value;
     var nome = ($("labNome").value || "").trim().toUpperCase();
-    ctx.fillStyle = $("labCorLetra").value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var faixaCy = yAt(p.faixaY + p.faixaH / 2);
-    if (labLogoImg && modo !== "nome") {
-      var lh = p.faixaH * scale * (modo === "ambos" ? 0.42 : 0.8);
-      var lw = lh * labLogoImg.width / labLogoImg.height;
-      ctx.drawImage(labLogoImg, cx - lw / 2,
-        modo === "ambos" ? yAt(p.faixaY + p.faixaH * 0.94) : faixaCy - lh / 2, lw, lh);
+    function naFrente(ang) { return Math.cos(ang + labView.rotY) > 0.12; }
+    function desenharTexto(texto, yCentro, alturaMm) {
+      if (!texto) return;
+      var r = rOut(yCentro) + p.relevo;
+      var larguraMax = Math.min(2 * r * 0.80, 110);
+      var tam = alturaMm * scale;
+      ctx.font = "800 " + tam + "px Arial, sans-serif";
+      var larg = ctx.measureText(texto).width;
+      if (larg > larguraMax * scale) { tam *= larguraMax * scale / larg; ctx.font = "800 " + tam + "px Arial, sans-serif"; larg = ctx.measureText(texto).width; }
+      var arco = larg / scale / r; // radianos ocupados
+      var xCursor = -larg / 2;
+      ctx.fillStyle = corLetra; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (var c = 0; c < texto.length; c++) {
+        var ch = texto[c], wch = ctx.measureText(ch).width;
+        var angC = (xCursor + wch / 2) / scale / r;
+        if (naFrente(angC)) {
+          var pos = pt(r, angC, yCentro);
+          var aperto = Math.max(0.18, Math.cos(angC + labView.rotY));
+          ctx.save();
+          ctx.translate(pos[0], pos[1]);
+          ctx.scale(aperto, 1);
+          ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 0; ctx.shadowOffsetY = Math.max(1, tam * 0.045);
+          ctx.fillText(ch, 0, 0);
+          ctx.restore();
+        }
+        xCursor += wch;
+      }
+      void arco;
     }
-    if (nome && modo !== "logo") {
-      var size = p.faixaH * scale * (modo === "ambos" ? 0.34 : 0.6);
-      ctx.font = "800 " + size + "px Arial, sans-serif";
-      while (ctx.measureText(nome).width > dB * scale * 0.86 && size > 8) { size -= 2; ctx.font = "800 " + size + "px Arial, sans-serif"; }
-      ctx.fillText(nome, cx, modo === "ambos" ? yAt(p.faixaY + p.faixaH * 0.26) : faixaCy);
+    function desenharLogo(yCentro, alturaMm) {
+      if (!labLogoImg) return;
+      var r = rOut(yCentro) + p.relevo;
+      var largMm = Math.min(alturaMm * labLogoImg.width / labLogoImg.height, 2 * Math.PI * r * 0.5);
+      var fatias = 28;
+      for (var s2 = 0; s2 < fatias; s2++) {
+        var u0 = s2 / fatias, u1 = (s2 + 1) / fatias;
+        var ang0 = (u0 - 0.5) * largMm / r, ang1 = (u1 - 0.5) * largMm / r;
+        if (!naFrente((ang0 + ang1) / 2)) continue;
+        var pTopo = pt(r, ang0, yCentro + alturaMm / 2), pTopo1 = pt(r, ang1, yCentro + alturaMm / 2);
+        var pBase = pt(r, ang0, yCentro - alturaMm / 2);
+        var larguraPx = Math.max(1, Math.abs(pTopo1[0] - pTopo[0]) + 1);
+        ctx.drawImage(labLogoImg, u0 * labLogoImg.width, 0, labLogoImg.width / fatias, labLogoImg.height,
+          Math.min(pTopo[0], pTopo1[0]), pTopo[1], larguraPx, Math.abs(pBase[1] - pTopo[1]));
+      }
     }
-    ctx.fillStyle = "#555"; ctx.font = "15px system-ui";
-    ctx.fillText("Boca Ø" + p.boca + " · meio Ø" + p.dInter + " · base Ø" + p.base +
-      " · altura total " + totalH.toFixed(1) + " mm · faixa de " + p.faixaH + " mm", cx, yBot + 34);
+    if (modo === "nome") desenharTexto(nome, yB + p.faixaH / 2, p.faixaH * 0.52);
+    else if (modo === "logo") desenharLogo(yB + p.faixaH / 2, p.faixaH * 0.78);
+    else {
+      desenharLogo(yB + p.faixaH * 0.72, p.faixaH * 0.40);
+      desenharTexto(nome, yB + p.faixaH * 0.26, p.faixaH * 0.34);
+    }
+    // ---------- cotas desenhadas ----------
+    ctx.strokeStyle = "#d90429"; ctx.fillStyle = "#d90429"; ctx.lineWidth = 2.5;
+    ctx.font = "800 25px system-ui"; ctx.textBaseline = "middle";
+    function cotaVertical(x, y1, y2, rotulo, alinhar) {
+      ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+      ctx.moveTo(x - 8, y1); ctx.lineTo(x + 8, y1);
+      ctx.moveTo(x - 8, y2); ctx.lineTo(x + 8, y2); ctx.stroke();
+      ctx.save(); ctx.translate(x + (alinhar === "right" ? -14 : 14), (y1 + y2) / 2);
+      ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillText(rotulo, 0, 0); ctx.restore();
+    }
+    var topoY = proj(0, totalH, 0)[1], baseY = proj(0, 0, 0)[1];
+    var faixaTopoY = proj(0, yT, 0)[1], faixaBaseY = proj(0, yB, 0)[1];
+    var xEsq = Math.max(64, cx - dMax / 2 * scale - 58);
+    var xDir = Math.min(W - 64, cx + dMax / 2 * scale + 58);
+    cotaVertical(xEsq, topoY, baseY, "Altura " + labFmtMm(totalH) + " mm", "right");
+    cotaVertical(xDir, faixaTopoY, faixaBaseY, "Faixa " + labFmtMm(p.faixaH) + " mm", "left");
+    ctx.textAlign = "center";
+    ctx.fillText("Boca Ø " + labFmtMm(p.boca) + " mm", cx, Math.max(24, topoY - 52));
+    ctx.fillText("Base Ø " + labFmtMm(p.base) + " mm", cx, Math.min(H - 18, baseY + 46));
+    // cotas grandes embaixo da prévia
+    var cotas = $("labCotas");
+    if (cotas) {
+      var rotuloMeio = ($("labPreset").value === "stanley450") ? "Parte gordinha" : "Centro";
+      cotas.innerHTML =
+        "<div><small>Boca</small><b>Ø " + labFmtMm(p.boca) + " mm</b></div>" +
+        "<div><small>" + rotuloMeio + "</small><b>Ø " + labFmtMm(p.dInter) + " mm</b></div>" +
+        "<div><small>Base</small><b>Ø " + labFmtMm(p.base) + " mm</b></div>" +
+        "<div><small>Altura do copo</small><b>" + labFmtMm(totalH) + " mm</b></div>" +
+        "<div><small>Faixa começa a</small><b>" + labFmtMm(p.faixaY) + " mm</b></div>" +
+        "<div><small>Altura da faixa</small><b>" + labFmtMm(p.faixaH) + " mm</b></div>";
+    }
+    var notaTopo = $("labPresetNotaTopo");
+    if (notaTopo) notaTopo.textContent = $("labPresetNota") ? $("labPresetNota").textContent : "";
+  }
+  var LAB_PRESET_BOTOES = [
+    ["stanley550", "Stanley 550 ml", "boca Ø 90,6 · alt. 166,9"],
+    ["stanley450", "Stanley 450 ml", "gordinho · boca Ø 80"],
+    ["porta500", "Porta-lata 500 ml", "Ø 99,4 · alt. 123,5"],
+    ["suporteStanley", "Suporte Stanley", "Ø 101–110 · alt. 134,8"],
+    ["alu300", "Alumínio 300 ml", "boca Ø 90 · alt. 110"],
+    ["alu500", "Alumínio 500 ml", "boca Ø 90 · alt. 120"]
+  ];
+  function labMontarBotoesPreset() {
+    var caixa = $("labPresetBotoes"); if (!caixa || caixa.children.length) return;
+    LAB_PRESET_BOTOES.forEach(function(item) {
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("data-lab-preset", item[0]);
+      b.innerHTML = item[1] + "<small>" + item[2] + "</small>";
+      b.addEventListener("click", function() {
+        $("labPreset").value = item[0];
+        labAplicarPreset(item[0]); labRefresh();
+      });
+      caixa.appendChild(b);
+    });
+  }
+  function labMarcarBotaoPreset() {
+    var caixa = $("labPresetBotoes"); if (!caixa) return;
+    var atual = $("labPreset").value;
+    Array.prototype.forEach.call(caixa.children, function(b) {
+      b.className = b.getAttribute("data-lab-preset") === atual ? "ativo" : "";
+    });
+  }
+  function labLigarGiro3d() {
+    var cv = $("labPrevia"); if (!cv || cv.getAttribute("data-giro")) return;
+    cv.setAttribute("data-giro", "1");
+    var ponteiros = {}, ultimoPinca = 0;
+    cv.addEventListener("pointerdown", function(ev) {
+      ponteiros[ev.pointerId] = [ev.clientX, ev.clientY];
+      cv.setPointerCapture(ev.pointerId);
+    });
+    cv.addEventListener("pointermove", function(ev) {
+      if (!ponteiros[ev.pointerId]) return;
+      var antes = ponteiros[ev.pointerId];
+      ponteiros[ev.pointerId] = [ev.clientX, ev.clientY];
+      var ids = Object.keys(ponteiros);
+      if (ids.length === 2) {
+        var a = ponteiros[ids[0]], b = ponteiros[ids[1]];
+        var dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (ultimoPinca > 0) {
+          labView.zoom = Math.min(2.2, Math.max(0.55, labView.zoom * dist / ultimoPinca));
+          labRefresh();
+        }
+        ultimoPinca = dist;
+        return;
+      }
+      labView.rotY += (ev.clientX - antes[0]) * 0.012;
+      labView.rotX = Math.min(1.05, Math.max(-0.15, labView.rotX + (ev.clientY - antes[1]) * 0.006));
+      labRefresh();
+    });
+    function soltar(ev) { delete ponteiros[ev.pointerId]; ultimoPinca = 0; }
+    cv.addEventListener("pointerup", soltar);
+    cv.addEventListener("pointercancel", soltar);
+    cv.addEventListener("wheel", function(ev) {
+      ev.preventDefault();
+      labView.zoom = Math.min(2.2, Math.max(0.55, labView.zoom * (ev.deltaY < 0 ? 1.1 : 0.9)));
+      labRefresh();
+    }, { passive: false });
+    cv.addEventListener("dblclick", function() {
+      labView = { rotY: -0.22, rotX: 0.30, zoom: 1 }; labRefresh();
+    });
   }
   function labRefresh() {
     if (!$("labPrevia")) return;
     var p = labParams();
+    labMarcarBotaoPreset();
     labDrawPreview(p);
     var vol = labTrianglesVolume(labBuildBandTriangles(p)) + labTrianglesVolume(labReliefTris(p));
     var est = labEstimateCost(vol);
@@ -3851,6 +4082,8 @@
       }).catch(function() {});
   }
   if ($("labPrevia")) {
+    labMontarBotoesPreset();
+    labLigarGiro3d();
     labAplicarPreset($("labPreset").value);
     $("labPreset").addEventListener("change", function() {
       labAplicarPreset(this.value); labRefresh();
