@@ -9,7 +9,7 @@ const migracao = readFileSync(
 const core = html.split("//LAB-CORE-BEGIN")[1].split("//LAB-CORE-END")[0];
 const api = new Function(core +
   "; return {LAB_PRESETS, labCupDiameterAt, labBuildBandTriangles, labBuildReliefTriangles," +
-  " labTrianglesVolume, labTrianglesToBinarySTL, labEstimateCost, labParse3mfMeasures};")();
+  " labTrianglesVolume, labTrianglesToBinarySTL, labEstimateCost, labParse3mfMeasures, labTexturaAltura};")();
 
 const faixaPadrao = { espessura: 2.4, folga: 0.5, relevo: 1.2, abertura: 60 };
 const params = (chave) => ({ ...api.LAB_PRESETS[chave], ...faixaPadrao });
@@ -153,4 +153,36 @@ test("prévia 3D girável com cotas grandes e botões de padrão", () => {
   ]) assert.ok(html.includes(trecho), trecho);
   // prévia vem antes dos campos de personalização (topo da aba)
   assert.ok(html.indexOf('id="labPrevia"') < html.indexOf('id="labNome"'));
+});
+
+test("personalizar tudo: cores, fonte, tamanhos, posições e sliders", () => {
+  for (const trecho of [
+    'data-lab-paleta="labCorCopo"', 'data-lab-paleta="labCorBase"',
+    'data-lab-paleta="labCorLetra"', 'id="labCorCopo"',
+    'id="labNome2"', 'id="labFonte"', 'id="labCaixa"',
+    'id="labTamLetra"', 'id="labPosNome"', 'id="labTamLogo"', 'id="labPosLogo"',
+    'data-lab-acab="pontinhos"', 'data-lab-acab="linhas"',
+    'type="range" id="labFaixaY"', 'type="range" id="labFaixaH"',
+    'type="range" id="labEspessura"', 'type="range" id="labRelevo"',
+    'type="range" id="labAbertura"', "LAB_CORES", "LAB_FONTES",
+    "parametros.pers = labPers()", "par.pers",
+  ]) assert.ok(html.includes(trecho), trecho);
+  for (const cor of ["Preto", "Branco", "Vermelho", "Verde", "Pele", "Rosa",
+    "Azul", "Lilás", "Roxo", "Dourado", "Prata", "Bege"])
+    assert.ok(html.includes('"' + cor + '"'), cor);
+});
+
+test("acabamento pontinhos/linhas entra no STL e no custo", () => {
+  const base = params("stanley550");
+  const lisa = api.labBuildBandTriangles({ ...base, acabamento: "lisa" });
+  for (const acab of ["pontinhos", "linhas"]) {
+    const tris = api.labBuildBandTriangles({ ...base, acabamento: acab });
+    assert.ok(tris.length > lisa.length, acab);
+    const caixa = caixaSTL(tris);
+    assert.ok(caixa[0] <= 180 && caixa[1] <= 180 && caixa[2] <= 180, acab);
+    const vol = api.labTrianglesVolume(tris);
+    assert.ok(Number.isFinite(vol) && vol > 0, acab);
+  }
+  assert.equal(api.labTexturaAltura("lisa", 1, 10), 0);
+  assert.ok(api.labTexturaAltura("linhas", 0, 1.1) > 0);
 });

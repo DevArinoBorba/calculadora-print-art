@@ -788,6 +788,16 @@
   .lab-teste .detalhe{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
   .lab-teste select{padding:9px;border:1.5px solid var(--borda);border-radius:10px;font-family:inherit;font-weight:700;background:#fff;color:var(--texto)}
   .lab-instrucoes{margin:6px 0;padding-left:20px;font-size:.9rem;line-height:1.6}
+  .lab-paleta{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+  .lab-paleta button{width:46px;height:46px;border-radius:50%;border:3px solid var(--borda);cursor:pointer;padding:0}
+  .lab-paleta button.ativo{border-color:#111;box-shadow:0 0 0 3px #fff,0 0 0 6px #111}
+  .lab-slider{margin-bottom:14px}
+  .lab-slider label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:800;margin-bottom:4px}
+  .lab-slider label output{background:#111113;color:#fff;border-radius:9px;padding:2px 10px;font-variant-numeric:tabular-nums}
+  .lab-slider input[type="range"]{width:100%;height:40px;accent-color:var(--vermelho,#d90429)}
+  .lab-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0 12px}
+  .lab-seg button{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:12px 4px;font-family:inherit;font-weight:800;font-size:.9rem;cursor:pointer;color:var(--texto)}
+  .lab-seg button.ativo{border-color:var(--vermelho,#d90429);background:#fff1f3}
 </style>
 </head>
 <body>
@@ -1574,9 +1584,33 @@
         <h2>Personalização</h2>
         <p class="lab-grupo">1 · Nome, logo e cores</p>
         <div class="lab-campo">
-          <label for="labNome">Nome / texto no copo</label>
+          <label for="labNome">Nome / texto no copo (1ª linha)</label>
           <input type="text" id="labNome" value="ARINO" maxlength="24">
         </div>
+        <div class="lab-campo">
+          <label for="labNome2">2ª linha (opcional)</label>
+          <input type="text" id="labNome2" value="" maxlength="24" placeholder="Ex.: 2027">
+        </div>
+        <div class="row">
+          <div class="lab-campo"><label for="labFonte">Fonte da letra</label>
+            <select id="labFonte">
+              <option value="forte">Forte</option>
+              <option value="redonda">Redonda</option>
+              <option value="elegante">Elegante</option>
+              <option value="impacto">Impacto</option>
+              <option value="maquina">Máquina de escrever</option>
+            </select></div>
+          <div class="lab-campo"><label for="labCaixa">Maiúsculas / minúsculas</label>
+            <select id="labCaixa">
+              <option value="maiusculas">TUDO MAIÚSCULO</option>
+              <option value="original">Como digitado</option>
+              <option value="minusculas">tudo minúsculo</option>
+            </select></div>
+        </div>
+        <div class="lab-slider"><label for="labTamLetra">Tamanho da letra <output id="labTamLetraVal">100%</output></label>
+          <input type="range" id="labTamLetra" min="50" max="140" step="5" value="100"></div>
+        <div class="lab-slider"><label for="labPosNome">Posição do nome (girar na faixa) <output id="labPosNomeVal">0°</output></label>
+          <input type="range" id="labPosNome" min="-60" max="60" step="2" value="0"></div>
         <div class="lab-campo">
           <label for="labModo">O que vai em relevo</label>
           <select id="labModo">
@@ -1590,10 +1624,26 @@
           <input type="file" id="labLogo" accept="image/png,image/jpeg,image/svg+xml">
           <img id="labLogoPrevia" alt="Prévia da logo enviada">
         </div>
-        <div class="row">
-          <div class="lab-campo"><label for="labCorBase">Cor da faixa</label><input type="color" id="labCorBase" value="#161616"></div>
-          <div class="lab-campo"><label for="labCorLetra">Cor da letra/logo</label><input type="color" id="labCorLetra" value="#ffffff"></div>
-        </div>
+        <div class="lab-slider"><label for="labTamLogo">Tamanho da logo <output id="labTamLogoVal">100%</output></label>
+          <input type="range" id="labTamLogo" min="40" max="160" step="5" value="100"></div>
+        <div class="lab-slider"><label for="labPosLogo">Posição da logo (girar na faixa) <output id="labPosLogoVal">0°</output></label>
+          <input type="range" id="labPosLogo" min="-60" max="60" step="2" value="0"></div>
+        <div class="lab-campo"><label>🎨 Cor do copo (simula o copo do cliente)</label>
+          <div class="lab-paleta" data-lab-paleta="labCorCopo"></div>
+          <input type="color" id="labCorCopo" value="#161616" aria-label="Cor livre do copo"></div>
+        <div class="lab-campo"><label>🎨 Cor da faixa</label>
+          <div class="lab-paleta" data-lab-paleta="labCorBase"></div>
+          <input type="color" id="labCorBase" value="#d90429" aria-label="Cor livre da faixa"></div>
+        <div class="lab-campo"><label>🎨 Cor da letra / logo</label>
+          <div class="lab-paleta" data-lab-paleta="labCorLetra"></div>
+          <input type="color" id="labCorLetra" value="#ffffff" aria-label="Cor livre da letra"></div>
+        <div class="lab-campo"><label>Acabamento da faixa (vai no STL)</label>
+          <div class="lab-seg" id="labAcabamentoBotoes" role="group" aria-label="Acabamento da faixa">
+            <button type="button" data-lab-acab="lisa" class="ativo">Lisa</button>
+            <button type="button" data-lab-acab="pontinhos">Pontinhos</button>
+            <button type="button" data-lab-acab="linhas">Linhas</button>
+          </div>
+          <input type="hidden" id="labAcabamento" value="lisa"></div>
         <p class="lab-grupo">2 · Medidas do copo (mm)</p>
         <div class="lab-campo">
           <label for="labPreset">Padrão de tamanho (medidas reais) — ou toque nos botões grandes acima da prévia</label>
@@ -1626,18 +1676,12 @@
           <p class="lab-nota" id="labStatus3mf">Opcional: lê só a caixa de medidas do 3MF e preenche boca/altura. Geometria e arte de terceiro não entram no gerador.</p>
         </div>
         <p class="lab-grupo">3 · Faixa que vai imprimir</p>
-        <div class="row">
-          <div class="lab-campo"><label for="labFaixaY">Posição da faixa (mm acima da base metálica)</label><input type="number" id="labFaixaY" step="1" value="25"></div>
-          <div class="lab-campo"><label for="labFaixaH">Altura da faixa (mm)</label><input type="number" id="labFaixaH" step="1" value="60"></div>
-        </div>
-        <div class="row">
-          <div class="lab-campo"><label for="labEspessura">Espessura da parede (mm)</label><input type="number" id="labEspessura" step="0.2" value="2.4"></div>
-          <div class="lab-campo"><label for="labFolga">Folga por lado (mm)</label><input type="number" id="labFolga" step="0.1" value="0.5"></div>
-        </div>
-        <div class="row">
-          <div class="lab-campo"><label for="labRelevo">Altura do relevo (mm)</label><input type="number" id="labRelevo" step="0.2" value="1.2"></div>
-          <div class="lab-campo"><label for="labAbertura">Abertura atrás (graus)</label><input type="number" id="labAbertura" step="5" value="60"></div>
-        </div>
+<div class="lab-slider"><label for="labFaixaY">Posição da faixa (acima da base metálica) <output id="labFaixaYVal">25 mm</output></label><input type="range" id="labFaixaY" min="0" max="110" step="1" value="25"></div>
+<div class="lab-slider"><label for="labFaixaH">Altura da faixa <output id="labFaixaHVal">60 mm</output></label><input type="range" id="labFaixaH" min="20" max="110" step="1" value="60"></div>
+<div class="lab-slider"><label for="labEspessura">Espessura da parede <output id="labEspessuraVal">2.4 mm</output></label><input type="range" id="labEspessura" min="1.2" max="4" step="0.2" value="2.4"></div>
+<div class="lab-slider"><label for="labFolga">Folga por lado (encaixe) <output id="labFolgaVal">0.5 mm</output></label><input type="range" id="labFolga" min="0" max="2" step="0.1" value="0.5"></div>
+<div class="lab-slider"><label for="labRelevo">Altura do relevo <output id="labRelevoVal">1.2 mm</output></label><input type="range" id="labRelevo" min="0.4" max="2.4" step="0.2" value="1.2"></div>
+<div class="lab-slider"><label for="labAbertura">Abertura atrás <output id="labAberturaVal">60 °</output></label><input type="range" id="labAbertura" min="20" max="140" step="5" value="60"></div>
         <p class="lab-nota">A faixa é aberta atrás (em “C”) para encaixar de lado no copo: anel fechado não desce pela boca.</p>
       </div>
 
@@ -3439,22 +3483,33 @@
   }
   function labQuad(tris, a, b, c, d) { tris.push([a, b, c], [a, c, d]); }
   // Faixa aberta atrás (em C), seguindo o perfil base->meio->boca.
+  function labTexturaAltura(acabamento, ang, y) {
+    // Acabamento opcional da faixa, embutido no STL: pontinhos ou linhas
+    // horizontais em relevo baixo (0,35 mm) sobre a parede externa.
+    if (acabamento === "linhas") return 0.35 * Math.max(0, Math.sin(y * Math.PI / 2.2));
+    if (acabamento === "pontinhos") {
+      var a = Math.sin(ang * 42), b = Math.sin(y * Math.PI / 2.4);
+      return 0.35 * Math.max(0, a * b);
+    }
+    return 0;
+  }
   function labBuildBandTriangles(p) {
-    var tris = [], seg = 160;
+    var tris = [], seg = p.acabamento && p.acabamento !== "lisa" ? 252 : 160;
     var gap = (p.abertura * Math.PI / 180) / 2;
     var start = Math.PI + gap, end = Math.PI + 2 * Math.PI - gap;
     var yB = p.faixaY, yT = p.faixaY + p.faixaH;
     var pt = function(r, ang, y) { return [r * Math.cos(ang), r * Math.sin(ang), y]; };
     var rIn = function(y) { return labCupDiameterAt(y, p) / 2 + p.folga; };
     var rOut = function(y) { return rIn(y) + p.espessura; };
+    var rOutTex = function(y, ang) { return rOut(y) + labTexturaAltura(p.acabamento, ang, y); };
     // anéis ao longo da faixa para acompanhar perfil bojudo (meio maior)
-    var aneis = 12, ys = [];
+    var aneis = p.acabamento && p.acabamento !== "lisa" ? 44 : 12, ys = [];
     for (var k = 0; k <= aneis; k++) ys.push(yB + (yT - yB) * k / aneis);
     for (var i = 0; i < seg; i++) {
       var t0 = start + (end - start) * i / seg, t1 = start + (end - start) * (i + 1) / seg;
       for (var j = 0; j < aneis; j++) {
         var ya = ys[j], yb = ys[j + 1];
-        labQuad(tris, pt(rOut(ya), t0, ya), pt(rOut(ya), t1, ya), pt(rOut(yb), t1, yb), pt(rOut(yb), t0, yb));
+        labQuad(tris, pt(rOutTex(ya, t0), t0, ya), pt(rOutTex(ya, t1), t1, ya), pt(rOutTex(yb, t1), t1, yb), pt(rOutTex(yb, t0), t0, yb));
         labQuad(tris, pt(rIn(ya), t1, ya), pt(rIn(ya), t0, ya), pt(rIn(yb), t0, yb), pt(rIn(yb), t1, yb));
       }
       labQuad(tris, pt(rIn(yT), t1, yT), pt(rIn(yT), t0, yT), pt(rOut(yT), t0, yT), pt(rOut(yT), t1, yT));
@@ -3580,9 +3635,40 @@
     "labFaixaY","labFaixaH","labEspessura","labFolga","labRelevo","labAbertura"];
   var LAB_CHAVES = ["boca","base","alturaCorpo","baseMetalica","dInter","yInter",
     "faixaY","faixaH","espessura","folga","relevo","abertura"];
+  var LAB_FONTES = {
+    forte: "800 %spx 'Arial Black', Arial, sans-serif",
+    redonda: "800 %spx Verdana, Geneva, sans-serif",
+    elegante: "700 %spx Georgia, 'Times New Roman', serif",
+    impacto: "%spx Impact, 'Arial Narrow Bold', sans-serif",
+    maquina: "700 %spx 'Courier New', monospace"
+  };
+  var LAB_CORES = [
+    ["Preto", "#161616"], ["Branco", "#ffffff"], ["Vermelho", "#d90429"],
+    ["Verde", "#1d9e57"], ["Pele", "#e8b48c"], ["Rosa", "#f28bb4"],
+    ["Azul", "#2456c8"], ["Lilás", "#b79ce0"], ["Roxo", "#6d28a8"],
+    ["Dourado", "#c9a227"], ["Prata", "#b9bec6"], ["Bege", "#e6d7bd"]
+  ];
+  function labPers() {
+    var v = function(id, padrao) { var el = $(id); return el ? el.value : padrao; };
+    return {
+      nome: v("labNome", ""), nome2: v("labNome2", ""), modo: v("labModo", "nome"),
+      fonte: v("labFonte", "forte"), caixa: v("labCaixa", "maiusculas"),
+      tamLetra: Number(v("labTamLetra", 100)), posNome: Number(v("labPosNome", 0)),
+      tamLogo: Number(v("labTamLogo", 100)), posLogo: Number(v("labPosLogo", 0)),
+      corCopo: v("labCorCopo", "#161616"), corFaixa: v("labCorBase", "#d90429"),
+      corLetra: v("labCorLetra", "#ffffff"), acabamento: v("labAcabamento", "lisa")
+    };
+  }
+  function labTextoPers(texto, pers) {
+    texto = (texto || "").trim();
+    if (pers.caixa === "maiusculas") return texto.toUpperCase();
+    if (pers.caixa === "minusculas") return texto.toLowerCase();
+    return texto;
+  }
   function labParams() {
     var p = {};
     LAB_CAMPOS.forEach(function(id, i) { p[LAB_CHAVES[i]] = num(id); });
+    p.acabamento = labPers().acabamento;
     return p;
   }
   function labVoxelize(draw, cols, rows) {
@@ -3600,37 +3686,42 @@
     return cells;
   }
   function labReliefTris(p) {
-    var modo = $("labModo").value;
-    var nome = ($("labNome").value || "").trim().toUpperCase();
+    var pers = labPers();
+    var modo = pers.modo;
+    var nome = labTextoPers(pers.nome, pers);
+    var nome2 = labTextoPers(pers.nome2, pers);
     var rMid = labCupDiameterAt(p.faixaY + p.faixaH / 2, p) / 2 + p.folga + p.espessura;
     var larguraMax = Math.min(2 * Math.PI * rMid * 0.62, 150);
     var areas = [];
-    function montar(cells, larguraMm, alturaMm, yBase) {
+    function montar(cells, larguraMm, alturaMm, yBase, deslocGraus) {
       if (!cells.length) return;
       var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
       var c0 = Math.min.apply(null, cs), c1 = Math.max.apply(null, cs);
       var r0 = Math.min.apply(null, rs), r1 = Math.max.apply(null, rs);
       var cellW = larguraMm / (c1 - c0 + 1), cellH = alturaMm / (r1 - r0 + 1);
       areas.push(labBuildReliefTriangles(cells.map(function(x) {
-        return { u: (x.c - (c0 + c1) / 2) / (c1 - c0 + 1),
+        return { u: (x.c - (c0 + c1) / 2) / (c1 - c0 + 1) +
+            ((deslocGraus || 0) * Math.PI / 180 * rMid) / larguraMm,
           v: 1 - (x.r - r0 + 0.5) / (r1 - r0 + 1), w: cellW * 1.02, h: cellH * 1.02 };
       }), p, { larguraMm: larguraMm, alturaMm: alturaMm, yBase: yBase }));
     }
-    function addText(yBase, alturaMm) {
-      if (!nome) return;
+    function addText(yBase, alturaMm, texto) {
+      texto = texto == null ? nome : texto;
+      if (!texto) return;
+      var fonte = LAB_FONTES[pers.fonte] || LAB_FONTES.forte;
       var cells = labVoxelize(function(ctx, w, h) {
         ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         var size = h * 0.92;
-        ctx.font = "800 " + size + "px Arial, sans-serif";
-        while (ctx.measureText(nome).width > w * 0.96 && size > 4) { size -= 1; ctx.font = "800 " + size + "px Arial, sans-serif"; }
-        ctx.fillText(nome, w / 2, h / 2 + 1);
+        ctx.font = fonte.replace("%s", size);
+        while (ctx.measureText(texto).width > w * 0.96 && size > 4) { size -= 1; ctx.font = fonte.replace("%s", size); }
+        ctx.fillText(texto, w / 2, h / 2 + 1);
       }, 110, 26);
       if (!cells.length) return;
       var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
       var larguraMm = Math.min(larguraMax,
         alturaMm * (Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1) /
         (Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1) * 0.92);
-      montar(cells, larguraMm, alturaMm, yBase);
+      montar(cells, larguraMm, alturaMm, yBase, pers.posNome);
     }
     function addLogo(yBase, alturaMm) {
       if (!labLogoImg) return;
@@ -3643,12 +3734,27 @@
       var cs = cells.map(function(x) { return x.c; }), rs = cells.map(function(x) { return x.r; });
       var larguraMm = alturaMm * (Math.max.apply(null, cs) - Math.min.apply(null, cs) + 1) /
         (Math.max.apply(null, rs) - Math.min.apply(null, rs) + 1);
-      montar(cells, Math.min(larguraMm, larguraMax), alturaMm, yBase);
+      montar(cells, Math.min(larguraMm, larguraMax), alturaMm, yBase, pers.posLogo);
     }
     var yB = p.faixaY, H = p.faixaH;
-    if (modo === "nome") addText(yB + H * 0.16, H * 0.68);
-    else if (modo === "logo") addLogo(yB + H * 0.1, H * 0.8);
-    else { addLogo(yB + H * 0.52, H * 0.42); addText(yB + H * 0.08, H * 0.36); }
+    var escalaLetra = Math.min(1.4, Math.max(0.5, pers.tamLetra / 100));
+    var escalaLogo = Math.min(1.6, Math.max(0.4, pers.tamLogo / 100));
+    function textoNaArea(yBase, alturaMm) {
+      var alt = Math.min(H * 0.92, alturaMm * escalaLetra);
+      var yC = yBase + alturaMm / 2;
+      if (nome && nome2) {
+        var altLinha = Math.min(H * 0.44, alt * 0.52);
+        addText(yC + altLinha * 0.08, altLinha, nome);
+        addText(yC - altLinha * 1.08, altLinha, nome2);
+      } else addText(yC - alt / 2, alt, nome || nome2);
+    }
+    function logoNaArea(yBase, alturaMm) {
+      var alt = Math.min(H * 0.95, alturaMm * escalaLogo);
+      addLogo(yBase + alturaMm / 2 - alt / 2, alt);
+    }
+    if (modo === "nome") textoNaArea(yB + H * 0.16, H * 0.68);
+    else if (modo === "logo") logoNaArea(yB + H * 0.1, H * 0.8);
+    else { logoNaArea(yB + H * 0.52, H * 0.42); textoNaArea(yB + H * 0.08, H * 0.36); }
     return areas.reduce(function(acc, a) { return acc.concat(a); }, []);
   }
   // ---------- prévia 3D girável (canvas, projeção própria) ----------
@@ -3701,7 +3807,7 @@
         var metal = p.baseMetalica > 0 && perfil[j + 1][0] <= p.baseMetalica + 0.01;
         quad(pt(perfil[j][1] / 2, a0, perfil[j][0]), pt(perfil[j][1] / 2, a1, perfil[j][0]),
              pt(perfil[j + 1][1] / 2, a1, perfil[j + 1][0]), pt(perfil[j + 1][1] / 2, a0, perfil[j + 1][0]),
-             labShade(metal ? "#7d838a" : "#c9ced4", luz));
+             labShade(metal ? "#7d838a" : labPers().corCopo, luz));
       }
     }
     // boca aberta (disco interno)
@@ -3723,7 +3829,7 @@
     var yB = p.baseMetalica + p.faixaY, yT = yB + p.faixaH;
     var rOut = function(y) { return labCupDiameterAt(y - p.baseMetalica, p) / 2 + p.folga + p.espessura; };
     var rIn = function(y) { return labCupDiameterAt(y - p.baseMetalica, p) / 2 + p.folga; };
-    var corFaixa = $("labCorBase").value, corLetra = $("labCorLetra").value;
+    var pers = labPers(); var corFaixa = pers.corFaixa, corLetra = pers.corLetra;
     var aneis = 10;
     for (var i2 = 0; i2 < SEG; i2++) {
       var b0 = ini + (fim - ini) * i2 / SEG, b1 = ini + (fim - ini) * (i2 + 1) / SEG;
@@ -3758,24 +3864,38 @@
       f.pts.forEach(function(q, idx) { if (idx === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
       ctx.closePath(); ctx.fill(); ctx.stroke();
     });
+    // acabamento da faixa na prévia (o mesmo que vai no STL)
+    if (pers.acabamento !== "lisa") {
+      ctx.fillStyle = labShade(corFaixa, 1.45);
+      var passoY = pers.acabamento === "linhas" ? 4.4 : 4.8;
+      for (var ty = yB + 2; ty < yT - 1; ty += passoY) {
+        for (var ta = ini + 0.06; ta < fim - 0.06; ta += 0.055) {
+          if (Math.cos(ta + labView.rotY) < 0.15) continue;
+          var tp = pt(rOut(ty) + 0.35, ta, ty);
+          ctx.beginPath(); ctx.arc(tp[0], tp[1], Math.max(1.1, scale * 0.55), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
     // nome/logo em relevo na frente, acompanhando a curva e a rotação
-    var modo = $("labModo").value;
-    var nome = ($("labNome").value || "").trim().toUpperCase();
+    var modo = pers.modo;
+    var nome = labTextoPers(pers.nome, pers);
+    var nome2 = labTextoPers(pers.nome2, pers);
     function naFrente(ang) { return Math.cos(ang + labView.rotY) > 0.12; }
     function desenharTexto(texto, yCentro, alturaMm) {
       if (!texto) return;
       var r = rOut(yCentro) + p.relevo;
       var larguraMax = Math.min(2 * r * 0.80, 110);
+      var fonte = LAB_FONTES[pers.fonte] || LAB_FONTES.forte;
       var tam = alturaMm * scale;
-      ctx.font = "800 " + tam + "px Arial, sans-serif";
+      ctx.font = fonte.replace("%s", tam);
       var larg = ctx.measureText(texto).width;
-      if (larg > larguraMax * scale) { tam *= larguraMax * scale / larg; ctx.font = "800 " + tam + "px Arial, sans-serif"; larg = ctx.measureText(texto).width; }
+      if (larg > larguraMax * scale) { tam *= larguraMax * scale / larg; ctx.font = fonte.replace("%s", tam); larg = ctx.measureText(texto).width; }
       var arco = larg / scale / r; // radianos ocupados
       var xCursor = -larg / 2;
       ctx.fillStyle = corLetra; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       for (var c = 0; c < texto.length; c++) {
         var ch = texto[c], wch = ctx.measureText(ch).width;
-        var angC = (xCursor + wch / 2) / scale / r;
+        var angC = (xCursor + wch / 2) / scale / r + pers.posNome * Math.PI / 180;
         if (naFrente(angC)) {
           var pos = pt(r, angC, yCentro);
           var aperto = Math.max(0.18, Math.cos(angC + labView.rotY));
@@ -3794,10 +3914,11 @@
       if (!labLogoImg) return;
       var r = rOut(yCentro) + p.relevo;
       var largMm = Math.min(alturaMm * labLogoImg.width / labLogoImg.height, 2 * Math.PI * r * 0.5);
+      var deslocLogo = pers.posLogo * Math.PI / 180;
       var fatias = 28;
       for (var s2 = 0; s2 < fatias; s2++) {
         var u0 = s2 / fatias, u1 = (s2 + 1) / fatias;
-        var ang0 = (u0 - 0.5) * largMm / r, ang1 = (u1 - 0.5) * largMm / r;
+        var ang0 = (u0 - 0.5) * largMm / r + deslocLogo, ang1 = (u1 - 0.5) * largMm / r + deslocLogo;
         if (!naFrente((ang0 + ang1) / 2)) continue;
         var pTopo = pt(r, ang0, yCentro + alturaMm / 2), pTopo1 = pt(r, ang1, yCentro + alturaMm / 2);
         var pBase = pt(r, ang0, yCentro - alturaMm / 2);
@@ -3806,11 +3927,20 @@
           Math.min(pTopo[0], pTopo1[0]), pTopo[1], larguraPx, Math.abs(pBase[1] - pTopo[1]));
       }
     }
-    if (modo === "nome") desenharTexto(nome, yB + p.faixaH / 2, p.faixaH * 0.52);
-    else if (modo === "logo") desenharLogo(yB + p.faixaH / 2, p.faixaH * 0.78);
+    var escalaLetraPv = Math.min(1.4, Math.max(0.5, pers.tamLetra / 100));
+    var escalaLogoPv = Math.min(1.6, Math.max(0.4, pers.tamLogo / 100));
+    function textoPv(yCentro, alturaMm) {
+      var alt = Math.min(p.faixaH * 0.92, alturaMm * escalaLetraPv);
+      if (nome && nome2) {
+        desenharTexto(nome, yCentro + alt * 0.30, alt * 0.52);
+        desenharTexto(nome2, yCentro - alt * 0.30, alt * 0.52);
+      } else desenharTexto(nome || nome2, yCentro, alt);
+    }
+    if (modo === "nome") textoPv(yB + p.faixaH / 2, p.faixaH * 0.52);
+    else if (modo === "logo") desenharLogo(yB + p.faixaH / 2, Math.min(p.faixaH * 0.95, p.faixaH * 0.78 * escalaLogoPv));
     else {
-      desenharLogo(yB + p.faixaH * 0.72, p.faixaH * 0.40);
-      desenharTexto(nome, yB + p.faixaH * 0.26, p.faixaH * 0.34);
+      desenharLogo(yB + p.faixaH * 0.72, Math.min(p.faixaH * 0.6, p.faixaH * 0.40 * escalaLogoPv));
+      textoPv(yB + p.faixaH * 0.26, p.faixaH * 0.34);
     }
     // ---------- cotas desenhadas ----------
     ctx.strokeStyle = "#d90429"; ctx.fillStyle = "#d90429"; ctx.lineWidth = 2.5;
@@ -3913,8 +4043,44 @@
       labView = { rotY: -0.22, rotX: 0.30, zoom: 1 }; labRefresh();
     });
   }
+  function labAtualizarControles() {
+    [["labFaixaY", " mm"], ["labFaixaH", " mm"], ["labEspessura", " mm"],
+     ["labFolga", " mm"], ["labRelevo", " mm"], ["labAbertura", "°"],
+     ["labTamLetra", "%"], ["labTamLogo", "%"],
+     ["labPosNome", "°"], ["labPosLogo", "°"]].forEach(function(par) {
+      var el = $(par[0]), out = $(par[0] + "Val");
+      if (el && out) out.textContent = String(el.value).replace(".", ",") + par[1];
+    });
+    document.querySelectorAll("[data-lab-paleta]").forEach(function(caixa) {
+      var alvo = $(caixa.getAttribute("data-lab-paleta"));
+      Array.prototype.forEach.call(caixa.children, function(b) {
+        b.className = alvo && b.getAttribute("data-cor") === alvo.value ? "ativo" : "";
+      });
+    });
+    var ac = $("labAcabamento");
+    document.querySelectorAll("[data-lab-acab]").forEach(function(b) {
+      b.className = ac && b.getAttribute("data-lab-acab") === ac.value ? "ativo" : "";
+    });
+  }
+  function labMontarPaletas() {
+    document.querySelectorAll("[data-lab-paleta]").forEach(function(caixa) {
+      if (caixa.children.length) return;
+      var alvoId = caixa.getAttribute("data-lab-paleta");
+      LAB_CORES.forEach(function(cor) {
+        var b = document.createElement("button");
+        b.type = "button"; b.title = cor[0]; b.setAttribute("aria-label", cor[0]);
+        b.setAttribute("data-cor", cor[1]); b.style.background = cor[1];
+        b.addEventListener("click", function() { $(alvoId).value = cor[1]; labRefresh(); });
+        caixa.appendChild(b);
+      });
+    });
+    document.querySelectorAll("[data-lab-acab]").forEach(function(b) {
+      b.addEventListener("click", function() { $("labAcabamento").value = b.getAttribute("data-lab-acab"); labRefresh(); });
+    });
+  }
   function labRefresh() {
     if (!$("labPrevia")) return;
+    labAtualizarControles();
     var p = labParams();
     labMarcarBotaoPreset();
     labDrawPreview(p);
@@ -4006,6 +4172,7 @@
     LAB_CHAVES.forEach(function(k) { parametros[k] = p[k]; });
     parametros.modo = $("labModo").value;
     parametros.nome = $("labNome").value;
+    parametros.pers = labPers();
     if (labLogoDataUrl && labLogoDataUrl.length < 400000) parametros.logoDataUrl = labLogoDataUrl;
     var btn = $("labSalvarTeste");
     btn.disabled = true; btn.textContent = "Salvando…";
@@ -4047,6 +4214,15 @@
     if (par.modo) $("labModo").value = par.modo;
     if (t.cor_faixa) $("labCorBase").value = t.cor_faixa;
     if (t.cor_letra) $("labCorLetra").value = t.cor_letra;
+    if (par.pers) {
+      var mapaPers = { nome2: "labNome2", fonte: "labFonte", caixa: "labCaixa",
+        tamLetra: "labTamLetra", posNome: "labPosNome", tamLogo: "labTamLogo",
+        posLogo: "labPosLogo", corCopo: "labCorCopo", corFaixa: "labCorBase",
+        corLetra: "labCorLetra", acabamento: "labAcabamento" };
+      Object.keys(mapaPers).forEach(function(k) {
+        if (par.pers[k] != null && $(mapaPers[k])) $(mapaPers[k]).value = par.pers[k];
+      });
+    }
     $("labPresetNota").textContent = LAB_PRESETS[t.padrao] ? LAB_PRESETS[t.padrao].nota : "Medidas do teste salvo.";
     if (par.logoDataUrl) {
       var img = new Image();
@@ -4083,12 +4259,15 @@
   }
   if ($("labPrevia")) {
     labMontarBotoesPreset();
+    labMontarPaletas();
     labLigarGiro3d();
     labAplicarPreset($("labPreset").value);
     $("labPreset").addEventListener("change", function() {
       labAplicarPreset(this.value); labRefresh();
     });
-    ["labNome","labModo","labCorBase","labCorLetra"].concat(LAB_CAMPOS).forEach(function(id) {
+    ["labNome","labNome2","labModo","labFonte","labCaixa","labTamLetra","labPosNome",
+     "labTamLogo","labPosLogo","labCorCopo","labCorBase","labCorLetra"]
+      .concat(LAB_CAMPOS).forEach(function(id) {
       $(id).addEventListener("input", labRefresh);
     });
     $("labLogo").addEventListener("change", function() {

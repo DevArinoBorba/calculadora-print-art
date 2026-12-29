@@ -9,8 +9,19 @@ para outra forma).
 ## Como usar
 
 1. Aba **Laboratório** (menu lateral no computador, **Mais** no celular).
-2. Toque num botão grande de padrão de copo acima da prévia (ou use a lista no grupo de medidas). Digite o nome, escolha só nome / só logo / logo + nome, envie a logo
-   (PNG, JPG ou SVG) e escolha as cores da faixa e da letra.
+2. Toque num botão grande de padrão de copo acima da prévia (ou use a lista no grupo de medidas). Personalize tudo no grupo 1, com a prévia 3D atualizando na hora:
+   - nome em 1 ou 2 linhas, fonte (Forte, Redonda, Elegante, Impacto,
+     Máquina de escrever — fontes do aparelho, sem baixar nada),
+     maiúsculas/minúsculas/como digitado, tamanho da letra e posição
+     do nome girando na faixa (deslizantes grandes);
+   - logo (PNG, JPG ou SVG) com tamanho e posição próprios;
+     modos só nome / só logo / logo + nome;
+   - cores com paleta grande de filamento (preto, branco, vermelho,
+     verde, pele, rosa, azul, lilás, roxo, dourado, prata, bege) ou
+     cor livre: cor do copo (simula o copo do cliente), cor da faixa
+     e cor da letra/logo;
+   - acabamento da faixa: lisa, pontinhos ou linhas — o acabamento
+     entra no STL como relevo baixo de 0,35 mm e no custo estimado.
 3. Escolha o padrão de tamanho (medidas reais, editáveis) ou digite as
    medidas. Também dá para importar só a caixa de medidas de um 3MF de
    referência — geometria e arte de terceiro não entram no gerador.
@@ -18,7 +29,10 @@ para outra forma).
    senhor, markup personalizado de 150%; estimativa até fatiar).
 5. Baixe o STL: faixa + relevo juntos (1 cor), só a faixa ou só o
    relevo para colar (duas cores sem AMS na JUDITI, A1 mini).
-6. **Salvar teste**: guarda padrão, medidas, nome/logo, cores,
+   Posição/altura da faixa, espessura, folga, relevo e abertura são
+   deslizantes grandes com o valor em mm (abertura em graus).
+6. **Salvar teste**: guarda padrão, medidas, nome/logo, cores e toda
+   a personalização (fonte, tamanhos, posições, acabamento),
    custo/preço estimados e observação na tabela `laboratorio_testes`
    do Supabase. Depois de imprimir, marque o resultado do teste físico
    (pendente/aprovado/reprovado), reabra o teste para gerar de novo ou
